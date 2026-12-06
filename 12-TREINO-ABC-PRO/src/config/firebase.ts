@@ -4,12 +4,21 @@ import { getFirestore } from "firebase/firestore";
 
 const appName = "treino-abc-pro";
 
+const env = {
+  VITE_FIREBASE_API_KEY: "AIzaSyAQE44x3ZY5h88A9HZ_56h9UQYe7js2sWg",
+  VITE_FIREBASE_AUTH_DOMAIN: "labs-7cca1.firebaseapp.com",
+  VITE_FIREBASE_PROJECT_ID: "labs-7cca1",
+  VITE_FIREBASE_APP_ID: "labs-7cca1.firebasestorage.app",
+  VITE_FIREBASE_STORAGE_BUCKET: "287247581986",
+  VITE_FIREBASE_MESSAGING_SENDER_ID: "1:287247581986:web:4bd6764e14bded897b9b7b",
+}
+
 export function getFirebaseServices() {
   const requiredConfig = {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    apiKey: env.VITE_FIREBASE_API_KEY,
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: env.VITE_FIREBASE_PROJECT_ID,
+    appId: env.VITE_FIREBASE_APP_ID,
   };
   const missingKeys = Object.entries(requiredConfig)
     .filter(([, value]) => !value)
@@ -28,9 +37,9 @@ export function getFirebaseServices() {
     initializeApp(
       {
         ...requiredConfig,
-        storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+        storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
         messagingSenderId:
-          import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+          env.VITE_FIREBASE_MESSAGING_SENDER_ID,
       },
       appName,
     );
