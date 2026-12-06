@@ -1,9 +1,30 @@
-const CACHE_NAME = 'treino-abc-pro-v1'
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg']
+const CACHE_NAME = 'treino-abc-pro-v3'
+const APP_SHELL = [
+  '/',
+  '/manifest.webmanifest',
+  '/icons/icon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+]
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)))
-  self.skipWaiting()
+  event.waitUntil((async () => {
+    const response = await fetch('/')
+    if (!response.ok) throw new Error('Unable to fetch the application shell.')
+    const html = await response.text()
+    const assetPaths = Array.from(
+      html.matchAll(/(?:src|href)=["']([^"']+)["']/g),
+      (match) => new URL(match[1], self.location.origin),
+    )
+      .filter((url) =>
+        url.origin === self.location.origin
+        && /^\/assets\/.+\.(?:css|js)$/.test(url.pathname),
+      )
+      .map((url) => url.pathname)
+    const cache = await caches.open(CACHE_NAME)
+    await cache.addAll([...new Set([...APP_SHELL, ...assetPaths])])
+    await self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', (event) => {

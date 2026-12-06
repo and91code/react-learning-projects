@@ -1,0 +1,78 @@
+﻿id,name,primaryMuscleTag,secondaryMuscleTags,difficulty,equipment,defaultSets,defaultReps,suggestedWeightKg,defaultRestSeconds,mechanicType,instructions
+PEITO_01,Supino Reto com Barra,PEITO,"TRICEPS,OMBROS",MEDIO,Barra Livre,4,8-12,40,90,Composto,Mantenha as escápulas retraídas e os pés firmes no chão; desça a barra até tocar levemente o meio do peito.
+PEITO_02,Supino Inclinado com Halteres,PEITO,"OMBROS,TRICEPS",MEDIO,Halteres,4,10-12,16,75,Composto,Banco inclinado a 30-45 graus para enfatizar a porção clavicular (superior) do peitoral.
+PEITO_03,Supino Declinado com Barra,PEITO,TRICEPS,MEDIO,Barra Livre,3,10-12,30,75,Composto,Foco na porção esternal inferior do peitoral; evite abrir excessivamente os cotovelos.
+PEITO_04,Supino Máquina Articulado,PEITO,"TRICEPS,OMBROS",BAIXO,Máquina,3,12-15,35,60,Composto,Excelente para controle de movimento e segurança para iniciantes ou séries até a falha.
+PEITO_05,Crucifixo Reto com Halteres,PEITO,OMBROS,MEDIO,Halteres,3,12-15,10,60,Isolado,Mantenha leve semiflexão nos cotovelos durante todo o arco do movimento sem estender totalmente.
+PEITO_06,Crucifixo na Máquina (Peck Deck / Voador),PEITO,OMBROS,BAIXO,Máquina,3,12-15,30,60,Isolado,Ajuste o banco para que as mãos fiquem na linha dos ombros; controle a fase excêntrica.
+PEITO_07,Cross Over Polia Alta,PEITO,OMBROS,MEDIO,Polia / Cabo,3,12-15,15,60,Isolado,Incline ligeiramente o tronco à frente e cruze as mãos na linha do abdômen para contração máxima.
+PEITO_08,Cross Over Polia Baixa,PEITO,OMBROS,MEDIO,Polia / Cabo,3,12-15,10,60,Isolado,Puxe os cabos de baixo para cima em direção ao centro do peito superior.
+PEITO_09,Flexão de Braços (Push-up),PEITO,"TRICEPS,OMBROS,ABDOMEN",BAIXO,Peso Corporal,3,10-20,0,60,Composto,Mantenha o core contraído e o alinhamento neutro da coluna; pode ser feito com joelhos apoiados para adaptar.
+PEITO_10,Mergulho nas Paralelas (Foco Peito),PEITO,"TRICEPS,OMBROS",ALTO,Peso Corporal,3,8-12,0,90,Composto,Incline o tronco ligeiramente para frente e afaste levemente os cotovelos para maior recrutamento do peitoral.
+COSTAS_01,Puxada Frontal Aberta na Polia (Pulldown),COSTAS,"BICEPS,OMBROS",BAIXO,Polia / Cabo,4,10-12,40,75,Composto,Puxe a barra em direção à parte superior do peito sem balançar excessivamente o tronco para trás.
+COSTAS_02,Puxada Triângulo (Pegada Neutra),COSTAS,BICEPS,BAIXO,Polia / Cabo,3,10-12,40,75,Composto,Maior ênfase na espessura dorsal e na porção inferior do latíssimo do dorso.
+COSTAS_03,Remada Curvada com Barra (Pegada Pronada),COSTAS,"BICEPS,OMBROS,ABDOMEN",ALTO,Barra Livre,4,8-10,40,90,Composto,Mantenha a coluna neutra inclinada a ~45 graus e puxe a barra em direção ao umbigo.
+COSTAS_04,Remada Unilateral com Halter (Serrote),COSTAS,"BICEPS,OMBROS",MEDIO,Halteres,3,10-12,18,60,Composto,Apoie joelho e mão no banco; puxe o halter em direção ao quadril mantendo o cotovelo próximo ao corpo.
+COSTAS_05,Remada Baixa na Polia (Triângulo),COSTAS,BICEPS,BAIXO,Polia / Cabo,4,10-12,40,75,Composto,Mantenha o peito estufado e contraia as escápulas no final da puxada.
+COSTAS_06,Remada Cavalinho (Barra T),COSTAS,"BICEPS,OMBROS",ALTO,Barra Livre,4,8-12,40,90,Composto,Excelente para densidade da região central das costas (trapézio médio e romboides).
+COSTAS_07,Remada Máquina Articulada,COSTAS,BICEPS,BAIXO,Máquina,3,12-15,35,60,Composto,"Apoio peitoral estabiliza a lombar, permitindo foco total na contração dorsal."
+COSTAS_08,Barra Fixa (Pull-up),COSTAS,"BICEPS,ABDOMEN",ALTO,Peso Corporal,4,6-10,0,90,Composto,Pegada pronada pouco maior que a largura dos ombros; suba até passar o queixo da barra.
+COSTAS_09,Pulldown com Corda na Polia Alta (Pullover),COSTAS,"TRICEPS,ABDOMEN",MEDIO,Polia / Cabo,3,12-15,20,60,Isolado,Braços quase estendidos; leve a corda até a linha das coxas isolando o latíssimo do dorso.
+COSTAS_10,Encolhimento de Ombros com Halteres,COSTAS,OMBROS,BAIXO,Halteres,3,12-15,20,60,Isolado,Foco no trapézio superior; eleve os ombros em direção às orelhas sem girar a articulação.
+OMBROS_01,Desenvolvimento com Halteres Sentado,OMBROS,TRICEPS,MEDIO,Halteres,4,8-12,14,90,Composto,Foco no deltoide anterior e medial; não bata os halteres no topo do movimento.
+OMBROS_02,Desenvolvimento Militar com Barra (Overhead Press),OMBROS,"TRICEPS,ABDOMEN",ALTO,Barra Livre,4,8-10,25,90,Composto,"Em pé, contraia glúteos e abdômen para evitar hiperextensão da lombar ao empurrar a barra acima da cabeça."
+OMBROS_03,Desenvolvimento Máquina,OMBROS,TRICEPS,BAIXO,Máquina,3,10-12,25,75,Composto,Trajetória guiada ideal para controle motor e segurança articular.
+OMBROS_04,Elevação Lateral com Halteres,OMBROS,COSTAS,BAIXO,Halteres,4,12-15,8,60,Isolado,Principal exercício para deltoide medial (largura); eleve os braços até a linha dos ombros no plano escapular.
+OMBROS_05,Elevação Lateral na Polia Baixa,OMBROS,COSTAS,MEDIO,Polia / Cabo,3,12-15,5,60,Isolado,Mantém tensão constante durante toda a amplitude do movimento.
+OMBROS_06,Elevação Frontal com Halteres ou Anilha,OMBROS,PEITO,BAIXO,Halteres,3,12-15,8,60,Isolado,Foco no deltoide anterior; evite usar impulso do quadril.
+OMBROS_07,Crucifixo Invertido na Máquina (Peck Deck),OMBROS,COSTAS,BAIXO,Máquina,4,12-15,25,60,Isolado,Foco no deltoide posterior e romboides; mantenha os cotovelos na altura dos ombros.
+OMBROS_08,Crucifixo Invertido com Halteres Inclinado,OMBROS,COSTAS,MEDIO,Halteres,3,12-15,6,60,Isolado,Tronco inclinado para frente; abra os braços lateralmente focando na parte posterior do ombro.
+OMBROS_09,Face Pull na Polia Alta com Corda,OMBROS,COSTAS,MEDIO,Polia / Cabo,3,15-20,15,60,Isolado,Puxe a corda em direção à testa realizando rotação externa dos ombros; ótimo para saúde articular e deltoide posterior.
+OMBROS_10,Remada Alta com Barra W ou Polia,OMBROS,"COSTAS,BICEPS",MEDIO,Barra Livre,3,10-12,20,60,Composto,Pegada na largura dos ombros; eleve os cotovelos até a altura dos ombros.
+BICEPS_01,Rosca Direta com Barra Reta ou W,BICEPS,OMBROS,BAIXO,Barra Livre,4,8-12,20,60,Isolado,Cotovelos fixos ao lado do tronco; evite balançar o corpo para subir a carga.
+BICEPS_02,Rosca Alternada com Halteres,BICEPS,OMBROS,BAIXO,Halteres,3,10-12,10,60,Isolado,Realize a supinação do punho durante a subida para máxima ativação do bíceps braquial.
+BICEPS_03,Rosca Martelo com Halteres,BICEPS,BICEPS,BAIXO,Halteres,3,10-12,12,60,Isolado,Pegada neutra; trabalha intensamente o braquial e o braquiorradial (antebraço).
+BICEPS_04,Rosca Scott (Banco ou Máquina),BICEPS,BICEPS,MEDIO,Máquina,3,10-12,20,60,Isolado,Apoio total dos braços elimina roubo e isola a cabeça curta do bíceps.
+BICEPS_05,Rosca Inclinada com Halteres (Banco 45°),BICEPS,OMBROS,MEDIO,Halteres,3,10-12,8,60,Isolado,Promove grande alongamento da cabeça longa do bíceps no ponto inicial.
+BICEPS_06,Rosca Direta na Polia Baixa,BICEPS,BICEPS,BAIXO,Polia / Cabo,3,12-15,20,60,Isolado,Resistência contínua em toda a amplitude de flexão do cotovelo.
+BICEPS_07,Rosca Concentrada,BICEPS,BICEPS,MEDIO,Halteres,3,12-15,8,45,Isolado,Sentado com cotovelo apoiado na parte interna da coxa para pico de contração.
+TRICEPS_01,Tríceps Pulley com Barra Reta ou V,TRICEPS,OMBROS,BAIXO,Polia / Cabo,4,10-12,25,60,Isolado,Cotovelos colados ao corpo; estenda completamente os braços no final.
+TRICEPS_02,Tríceps Corda na Polia Alta,TRICEPS,OMBROS,BAIXO,Polia / Cabo,4,12-15,20,60,Isolado,Afaste as pontas da corda no final da extensão para enfatizar a cabeça lateral do tríceps.
+TRICEPS_03,Tríceps Testa com Barra W,TRICEPS,OMBROS,MEDIO,Barra Livre,3,10-12,16,75,Isolado,"Deitado no banco plano, flexione apenas os cotovelos levando a barra em direção à testa/topo da cabeça."
+TRICEPS_04,Tríceps Francês com Halter ou Polia,TRICEPS,OMBROS,MEDIO,Halteres,3,10-12,14,60,Isolado,Braços elevados acima da cabeça promovem máximo alongamento da cabeça longa do tríceps.
+TRICEPS_05,Mergulho no Banco (Tríceps Banco),TRICEPS,"PEITO,OMBROS",BAIXO,Peso Corporal,3,12-15,0,60,Composto,Mãos apoiadas na borda do banco; desça controlando até os cotovelos formarem 90 graus.
+TRICEPS_06,Tríceps Coice na Polia ou Halter,TRICEPS,OMBROS,MEDIO,Polia / Cabo,3,12-15,8,45,Isolado,Tronco inclinado e braço paralelo ao solo; estenda o antebraço para trás.
+TRICEPS_07,Supino Fechado com Barra,TRICEPS,"PEITO,OMBROS",ALTO,Barra Livre,4,8-10,30,90,Composto,Mãos na largura dos ombros e cotovelos próximos ao tronco para carga pesada no tríceps.
+QUAD_01,Agachamento Livre com Barra,QUADRICEPS,"GLUTEOS,POSTERIOR,ABDOMEN",ALTO,Barra Livre,4,8-10,50,120,Composto,"Exercício base para membros inferiores; mantenha tronco firme, joelhos alinhados aos pés e boa profundidade."
+QUAD_02,Leg Press 45°,QUADRICEPS,"GLUTEOS,POSTERIOR",MEDIO,Máquina,4,10-12,120,90,Composto,Não trave os joelhos na extensão máxima e evite tirar o quadril do encosto na descida.
+QUAD_03,Cadeira Extensora,QUADRICEPS,QUADRICEPS,BAIXO,Máquina,4,12-15,40,60,Isolado,Isolamento direto do quadríceps (especialmente reto femoral); segure 1 segundo no topo.
+QUAD_04,Agachamento Hack Machine,QUADRICEPS,GLUTEOS,MEDIO,Máquina,4,10-12,60,90,Composto,Costas apoiadas permitem grande foco no quadríceps com menor sobrecarga lombar.
+QUAD_05,Afundo / Passada com Halteres,QUADRICEPS,"GLUTEOS,POSTERIOR,ABDOMEN",MEDIO,Halteres,3,10-12,12,75,Composto,Passo à frente descendo o joelho de trás próximo ao solo; ótimo para equilíbrio e unilateralidade.
+QUAD_06,Agachamento Búlgaro,QUADRICEPS,"GLUTEOS,POSTERIOR",ALTO,Halteres,3,8-12,10,90,Composto,Pé de trás apoiado no banco; altíssima ativação unilateral de quadríceps e glúteos.
+QUAD_07,Agachamento Goblet (com Halter ou Kettlebell),QUADRICEPS,"GLUTEOS,ABDOMEN",BAIXO,Halteres,3,12-15,16,60,Composto,Carga segurada à frente do peito facilita postura ereta e aprendizado técnico do agachamento.
+QUAD_08,Agachamento no Smith Machine,QUADRICEPS,GLUTEOS,MEDIO,Máquina,3,10-12,40,90,Composto,Barra guiada permite posicionar os pés ligeiramente à frente para maior ênfase no quadríceps.
+POST_01,Mesa Flexora,POSTERIOR,"PANTURRILHA,GLUTEOS",BAIXO,Máquina,4,10-15,35,60,Isolado,Mantenha o quadril pressionado contra o banco durante toda a flexão de joelhos.
+POST_02,Cadeira Flexora,POSTERIOR,PANTURRILHA,BAIXO,Máquina,4,10-15,40,60,Isolado,Posição sentada alonga melhor os isquiotibiais; controle o retorno da carga.
+POST_03,Stiff com Barra ou Halteres,POSTERIOR,"GLUTEOS,COSTAS",ALTO,Barra Livre,4,8-12,40,90,Composto,Joelhos semiflexionados fixos; empurre o quadril para trás mantendo a coluna totalmente reta.
+POST_04,Levantamento Terra Romeno (RDL),POSTERIOR,"GLUTEOS,COSTAS,ABDOMEN",ALTO,Barra Livre,4,8-10,50,90,Composto,Desça a barra rente às pernas até o limite de mobilidade dos posteriores sem arredondar a lombar.
+POST_05,Flexora Vertical / Unilateral em Pé,POSTERIOR,GLUTEOS,MEDIO,Máquina,3,12-15,20,60,Isolado,Permite corrigir assimetrias entre a perna direita e esquerda.
+POST_06,Bom Dia (Good Morning),POSTERIOR,"GLUTEOS,COSTAS",ALTO,Barra Livre,3,10-12,20,75,Composto,Barra apoiada nos trapézios; flexão de quadril focada na cadeia posterior.
+GLUT_01,Elevação Pélvica com Barra (Hip Thrust),GLUTEOS,"POSTERIOR,QUADRICEPS",MEDIO,Barra Livre,4,10-12,60,90,Composto,Principal exercício para força e hipertrofia de glúteos; queixo levemente recolhido e pico de contração no topo.
+GLUT_02,Elevação Pélvica na Máquina,GLUTEOS,POSTERIOR,BAIXO,Máquina,4,10-15,50,75,Composto,Setup prático e seguro com cinto ou apoio acolchoado.
+GLUT_03,Cadeira Abdutora,GLUTEOS,GLUTEOS,BAIXO,Máquina,4,15-20,45,45,Isolado,Foco em glúteo médio e mínimo; controle o fechamento das pernas.
+GLUT_04,Coice no Cabo (Glúteo Polia Baixa),GLUTEOS,POSTERIOR,MEDIO,Polia / Cabo,3,12-15,15,60,Isolado,Extensão de quadril com tornozeleira; evite hiperextender a região lombar.
+GLUT_05,Abdução de Quadril no Cabo,GLUTEOS,GLUTEOS,MEDIO,Polia / Cabo,3,12-15,10,45,Isolado,Foco lateral para glúteo médio.
+GLUT_06,Subida no Banco (Step-up),GLUTEOS,"QUADRICEPS,POSTERIOR",MEDIO,Halteres,3,10-12,10,60,Composto,Suba impulsionando principalmente pelo calcanhar da perna apoiada no caixote/banco.
+PANT_01,Panturrilha em Pé na Máquina (Gêmeos),PANTURRILHA,PANTURRILHA,BAIXO,Máquina,4,12-20,50,45,Isolado,Joelhos estendidos enfatizam o gastrocnêmio; faça pausa de 1s no alongamento máximo e no topo.
+PANT_02,Panturrilha Sentado (Banco Solear),PANTURRILHA,PANTURRILHA,BAIXO,Máquina,4,15-20,30,45,Isolado,Joelhos flexionados a 90° isolam o músculo sóleo.
+PANT_03,Panturrilha no Leg Press 45°,PANTURRILHA,PANTURRILHA,BAIXO,Máquina,4,15-20,80,45,Isolado,Apoie apenas a ponta dos pés na borda inferior da plataforma mantendo os joelhos destravados.
+ABD_01,Abdominal Supra no Solo ou Banco,ABDOMEN,ABDOMEN,BAIXO,Peso Corporal,3,15-20,0,45,Isolado,Flexione a coluna tirando as escápulas do chão sem puxar o pescoço com as mãos.
+ABD_02,Abdominal Infra (Elevação de Pernas),ABDOMEN,ABDOMEN,MEDIO,Peso Corporal,3,12-15,0,45,Isolado,Pode ser feito deitado no banco ou suspenso na barra fixa; controle a descida para não arquear a lombar.
+ABD_03,Abdominal Crunch na Polia Alta (Corda),ABDOMEN,ABDOMEN,MEDIO,Polia / Cabo,4,12-15,25,60,Isolado,Permite sobrecarga progressiva no reto abdominal; enrole o tronco levando os cotovelos em direção às coxas.
+ABD_04,Prancha Isométrica (Plank),ABDOMEN,"OMBROS,GLUTEOS",BAIXO,Peso Corporal,3,45-60s,0,45,Isolado,Mantenha corpo alinhado da cabeça aos calcanhares com contração ativa de abdômen e glúteos.
+ABD_05,Abdominal Roda (Ab Wheel),ABDOMEN,"OMBROS,COSTAS",ALTO,Peso Corporal,3,10-12,0,60,Composto,Excelente exercício anti-extensão do core; comece apoiando os joelhos.
+ABD_06,Abdominal Oblíquo / Russian Twist,ABDOMEN,ABDOMEN,MEDIO,Peso Corporal,3,15-20,5,45,Isolado,Rotação controlada do tronco para fortalecimento dos oblíquos.
+FULL_01,Levantamento Terra Convencional (Deadlift),FULL_BODY,"COSTAS,POSTERIOR,GLUTEOS,QUADRICEPS,ABDOMEN",ALTO,Barra Livre,4,5-8,60,120,Composto,"Movimento global de força; barra próxima às canelas, peito aberto e empurre o chão com as pernas."
+FULL_02,Thruster com Halteres,FULL_BODY,"QUADRICEPS,OMBROS,GLUTEOS,TRICEPS",ALTO,Halteres,3,10-12,12,75,Composto,Combina agachamento frontal com desenvolvimento acima da cabeça em um único movimento fluido.
+FULL_03,Swing com Kettlebell,FULL_BODY,"GLUTEOS,POSTERIOR,ABDOMEN,OMBROS",MEDIO,Halteres,3,15-20,16,60,Composto,Potência de extensão de quadril; os braços apenas guiam o kettlebell até a altura dos ombros.
+FULL_04,Burpee,FULL_BODY,"PEITO,QUADRICEPS,OMBROS,ABDOMEN",ALTO,Peso Corporal,3,10-15,0,60,Composto,Exercício metabólico e funcional completo de alta demanda cardiorrespiratória.

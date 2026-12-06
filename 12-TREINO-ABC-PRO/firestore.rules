@@ -1,0 +1,77 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsUser(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function validCheckinId(checkinId, data) {
+      return checkinId == data.userId + "_" + data.dateKey
+        && data.id == checkinId;
+    }
+
+    match /users/{userId} {
+      allow read: if ownsUser(userId);
+      allow create, update: if ownsUser(userId)
+        && request.resource.data.uid == userId;
+      allow delete: if false;
+    }
+
+    match /workout_sheets/{sheetId} {
+      allow read, delete: if ownsUser(resource.data.userId);
+      allow create: if ownsUser(request.resource.data.userId);
+      allow update: if ownsUser(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    match /preset_sheets/{presetId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /muscle_lists/{listId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /active_workouts/{userId} {
+      allow read, delete: if ownsUser(userId);
+      allow create, update: if ownsUser(userId)
+        && request.resource.data.userId == userId;
+    }
+
+    match /activity_logs/{logId} {
+      allow read: if ownsUser(resource.data.userId);
+      allow create: if ownsUser(request.resource.data.userId);
+      allow update, delete: if false;
+    }
+
+    match /daily_checkins/{checkinId} {
+      allow get: if (
+        resource == null
+        && signedIn()
+        && checkinId.matches(request.auth.uid + "_[0-9]{4}-[0-9]{2}-[0-9]{2}")
+      ) || (
+        resource != null
+        && ownsUser(resource.data.userId)
+        && validCheckinId(checkinId, resource.data)
+      );
+      allow list: if ownsUser(resource.data.userId);
+      allow delete: if false;
+      allow create: if ownsUser(request.resource.data.userId)
+        && validCheckinId(checkinId, request.resource.data);
+      allow update: if ownsUser(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && validCheckinId(checkinId, request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,6 +1,7 @@
-import { Slot } from '@radix-ui/react-slot'
+import { Slottable, Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ButtonHTMLAttributes } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from '../../utils'
 
 const buttonVariants = cva(
@@ -23,9 +24,22 @@ const buttonVariants = cva(
   },
 )
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants> & { asChild?: boolean }
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants> & { asChild?: boolean; icon?: ReactNode }
 
-export function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
-  const Component = asChild ? Slot : 'button'
-  return <Component className={cn(buttonVariants({ variant, size, className }))} {...props} />
+export function Button({ className, variant, size, asChild = false, icon, children, ...props }: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, className }))
+  if (asChild) {
+    return (
+      <Slot className={classes} {...props}>
+        {icon}
+        <Slottable>{children}</Slottable>
+      </Slot>
+    )
+  }
+  return (
+    <button className={classes} {...props}>
+      {icon}
+      <span className={icon ? 'sr-only sm:not-sr-only' : undefined}>{children}</span>
+    </button>
+  )
 }
