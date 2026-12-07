@@ -77,6 +77,14 @@ export function ActiveWorkoutView() {
   const completedCount = currentList.exercises.filter((exercise) =>
     completedExerciseIds.has(exercise.id),
   ).length;
+  const exercisesByMuscleGroup = currentList.exercises.reduce<
+    Map<string, typeof currentList.exercises>
+  >((groups, exercise) => {
+    const group = groups.get(exercise.muscleGroup) ?? [];
+    group.push(exercise);
+    groups.set(exercise.muscleGroup, group);
+    return groups;
+  }, new Map());
 
   return (
     <section className="space-y-6">
@@ -120,21 +128,54 @@ export function ActiveWorkoutView() {
       </div>
 
       <div className="space-y-3">
-        {currentList.exercises.map((exercise) => (
-          <ExerciseExecutionRow
-            key={exercise.id}
-            exercise={exercise}
-            isCompleted={completedExerciseIds.has(exercise.id)}
-            override={listProgress?.sessionOverrides[exercise.id]}
-            isSaving={isSaving}
-            onToggle={(completed) =>
-              toggleExercise(currentList, exercise.id, completed)
-            }
-            onSave={(values) =>
-              saveExerciseOverride(currentList, exercise.id, values)
-            }
-          />
-        ))}
+        {[...exercisesByMuscleGroup].map(([muscleGroup, exercises]) => {
+          const groupCompletedCount = exercises.filter((exercise) =>
+            completedExerciseIds.has(exercise.id),
+          ).length;
+          const isGroupComplete = groupCompletedCount === exercises.length;
+
+          return (
+            <details
+              key={muscleGroup}
+              open
+              className="rounded-2xl border border-white/10 bg-white/[0.02]"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                <span className="flex items-center gap-2">
+                  <ListChecks size={16} className="text-emerald-300" aria-hidden="true" />
+                  {muscleGroup.replaceAll("_", " ")}
+                </span>
+                {isGroupComplete ? (
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                    <Check size={15} aria-hidden="true" />
+                    Todos concluídos
+                  </span>
+                ) : (
+                  <span className="text-xs font-normal text-slate-400">
+                    {groupCompletedCount}/{exercises.length} concluídos
+                  </span>
+                )}
+              </summary>
+              <div className="space-y-3 px-3 pb-3">
+                {exercises.map((exercise) => (
+                  <ExerciseExecutionRow
+                    key={exercise.id}
+                    exercise={exercise}
+                    isCompleted={completedExerciseIds.has(exercise.id)}
+                    override={listProgress?.sessionOverrides[exercise.id]}
+                    isSaving={isSaving}
+                    onToggle={(completed) =>
+                      toggleExercise(currentList, exercise.id, completed)
+                    }
+                    onSave={(values) =>
+                      saveExerciseOverride(currentList, exercise.id, values)
+                    }
+                  />
+                ))}
+              </div>
+            </details>
+          );
+        })}
         {currentList.exercises.length === 0 && (
           <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-400">
             Esta lista não possui exercícios.
@@ -319,7 +360,7 @@ function useActiveWorkoutPage() {
       savingRef.current = true;
       setSaving(true);
       setError("");
-      const savingToast = toast.loading("Salvando no Firestore...");
+      const savingToast = toast.loading("Salvando treino...");
       try {
         const updatedWorkout = {
           ...candidate,

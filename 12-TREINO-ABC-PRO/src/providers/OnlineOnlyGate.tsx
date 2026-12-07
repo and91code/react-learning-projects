@@ -30,7 +30,7 @@ export function OnlineOnlyGate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <Toaster closeButton={false} duration={4000} position="top-center" richColors />
+      <Toaster closeButton={false} duration={4000} position="bottom-right" richColors />
       {isOnline ? (
         children
       ) : (

@@ -112,6 +112,61 @@ describe("ActiveWorkoutView", () => {
     expect(screen.getByText("1/1 concluídos")).toBeInTheDocument();
   });
 
+  it("groups exercises by muscle group and marks a group complete when all are checked", async () => {
+    mocks.getActiveWorkout.mockResolvedValueOnce({
+      ...activeWorkout,
+      lists: [
+        {
+          ...activeWorkout.lists[0],
+          exercises: [
+            activeWorkout.lists[0].exercises[0],
+            {
+              id: "exercise-2",
+              name: "Supino Inclinado",
+              muscleGroup: "PEITO",
+              sets: 3,
+              reps: "10-12",
+              weightKg: 30,
+            },
+            {
+              id: "exercise-3",
+              name: "Remada Baixa",
+              muscleGroup: "COSTAS",
+              sets: 3,
+              reps: "10-12",
+              weightKg: 35,
+            },
+          ],
+        },
+      ],
+    });
+
+    renderView();
+
+    const chestGroup = await screen.findByText("PEITO");
+    const backGroup = screen.getByText("COSTAS");
+    expect(chestGroup.closest("summary")).toBeInTheDocument();
+    expect(backGroup.closest("summary")).toBeInTheDocument();
+    expect(screen.getByText("0/2 concluídos")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Marcar Supino Reto como concluído",
+      }),
+    );
+    await waitFor(() => {
+      expect(mocks.saveActiveWorkout).toHaveBeenCalledTimes(1);
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Marcar Supino Inclinado como concluído",
+      }),
+    );
+
+    expect(await screen.findByText("Todos concluídos")).toBeInTheDocument();
+    expect(backGroup.closest("summary")).toHaveTextContent("0/1 concluídos");
+  });
+
   it("saves exercise completion remotely and only then confirms it", async () => {
     renderView();
 

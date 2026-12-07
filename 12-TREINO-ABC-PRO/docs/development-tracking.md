@@ -162,6 +162,9 @@ Entries before root consolidation record checks run in the former workspace layo
 | 2026-12-06 | Custom-sheet editor corrections | `npm test` | Passed: 66 tests; 10 emulator tests skipped | Covers save staying in the editor with success/error toasts, confirmed sheet deletion, icon-only delete/back actions, and the edited workout-sheet flows. |
 | 2026-12-06 | Custom-sheet editor corrections | `npm run build` | Passed | TypeScript and production build succeeded; existing Zod annotation and large bundle warnings remain (largest generated JS chunk: 956.40 kB minified). |
 | 2026-12-06 | Custom-sheet editor corrections | `npm run lint` | Passed | ESLint completed with no findings. |
+| 2026-12-06 | Active-workout muscle-group grouping | `npm test` | Passed: 67 tests; 10 emulator tests skipped | Exercises are grouped by their primary muscle group in collapsible sections; tests verify independent group progress and the completed-group indicator. |
+| 2026-12-06 | Active-workout muscle-group grouping | `npm run build` | Passed | TypeScript and production build succeeded; existing Zod annotation and large bundle warnings remain. |
+| 2026-12-06 | Active-workout muscle-group grouping | `npm run lint` | Passed | ESLint completed with no findings. |
 
 ## Blockers and decisions
 
