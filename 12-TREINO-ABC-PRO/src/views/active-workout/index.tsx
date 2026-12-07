@@ -23,6 +23,7 @@ import { completeWorkoutSession } from "../../services/activity.service";
 import { useAuthStore } from "../../stores/useAuthStore";
 
 type OverrideInput = z.input<typeof ExerciseExecutionOverrideSchema>;
+const repetitionOptions = ["6", "8", "10", "12"] as const;
 
 export function ActiveWorkoutView() {
   const {
@@ -42,7 +43,10 @@ export function ActiveWorkoutView() {
   }
   if (error && !workout) {
     return (
-      <p role="alert" className="rounded-xl border border-rose-400/30 p-4 text-rose-200">
+      <p
+        role="alert"
+        className="rounded-xl border border-rose-400/30 p-4 text-rose-200"
+      >
         {error}
       </p>
     );
@@ -50,12 +54,17 @@ export function ActiveWorkoutView() {
   if (!workout) {
     return (
       <section className="space-y-4 text-center">
-        <h1 className="flex items-center justify-center gap-3 text-2xl font-bold text-white"><Dumbbell className="text-emerald-300" />Nenhum treino ativo</h1>
+        <h1 className="flex items-center justify-center gap-3 text-2xl font-bold text-white">
+          <Dumbbell className="text-emerald-300" />
+          Nenhum treino ativo
+        </h1>
         <p className="text-sm text-slate-400">
           Escolha uma ficha para iniciar sua sessão.
         </p>
         <Button asChild icon={<Dumbbell size={16} />}>
-          <Link to="/fichas"><span className="sr-only sm:not-sr-only">Ver minhas fichas</span></Link>
+          <Link to="/fichas">
+            <span className="sr-only sm:not-sr-only">Ver minhas fichas</span>
+          </Link>
         </Button>
       </section>
     );
@@ -92,7 +101,10 @@ export function ActiveWorkoutView() {
         <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
           TREINO EM ANDAMENTO
         </p>
-        <h1 className="flex items-center gap-3 text-3xl font-bold text-white"><Dumbbell className="text-emerald-300" />{workout.title}</h1>
+        <h1 className="flex items-center gap-3 text-3xl font-bold text-white">
+          <Dumbbell className="text-emerald-300" />
+          {workout.title}
+        </h1>
         <p className="text-sm text-slate-400">
           As alterações são confirmadas pelo Firestore. É necessária uma conexão
           com a internet para continuar.
@@ -100,7 +112,10 @@ export function ActiveWorkoutView() {
       </header>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-200">
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-200"
+        >
           {error}
         </p>
       )}
@@ -110,8 +125,12 @@ export function ActiveWorkoutView() {
             type="button"
             key={list.id}
             icon={<ListChecks size={15} />}
-            variant={index === workout.currentListIndex ? "default" : "secondary"}
-            aria-current={index === workout.currentListIndex ? "step" : undefined}
+            variant={
+              index === workout.currentListIndex ? "default" : "secondary"
+            }
+            aria-current={
+              index === workout.currentListIndex ? "step" : undefined
+            }
             disabled={isSaving}
             onClick={() => void setCurrentList(index)}
           >
@@ -120,8 +139,13 @@ export function ActiveWorkoutView() {
         ))}
       </nav>
 
+      <hr className="border-white/10" />
+
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold text-white"><ListChecks className="text-emerald-300" />{currentList.title}</h2>
+        <h2 className="flex items-center gap-2 text-xl font-semibold text-white">
+          <ListChecks className="text-emerald-300" />
+          {currentList.title}
+        </h2>
         <span className="text-sm text-slate-400">
           {completedCount}/{currentList.exercises.length} concluídos
         </span>
@@ -142,7 +166,11 @@ export function ActiveWorkoutView() {
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
                 <span className="flex items-center gap-2">
-                  <ListChecks size={16} className="text-emerald-300" aria-hidden="true" />
+                  <ListChecks
+                    size={16}
+                    className="text-emerald-300"
+                    aria-hidden="true"
+                  />
                   {muscleGroup.replaceAll("_", " ")}
                 </span>
                 {isGroupComplete ? (
@@ -202,7 +230,6 @@ export function ActiveWorkoutView() {
           {isSaving ? "Salvando..." : "Concluir Treino"}
         </Button>
       </div>
-
     </section>
   );
 }
@@ -224,7 +251,9 @@ function ExerciseExecutionRow({
 }) {
   const [checked, setChecked] = useState(isCompleted);
   const initialWeight = override?.weightKg ?? exercise.weightKg;
-  const initialReps = override?.reps ?? exercise.reps;
+  const storedReps = override?.reps ?? exercise.reps;
+  const initialReps =
+    repetitionOptions.find((reps) => reps === storedReps) ?? "10";
   const initialValues: OverrideInput = {
     weightKg: initialWeight,
     reps: initialReps,
@@ -245,7 +274,8 @@ function ExerciseExecutionRow({
   };
 
   const submitOverride = handleSubmit(async (values) => {
-    if (values.weightKg === initialWeight && values.reps === initialReps) return;
+    if (values.weightKg === initialWeight && values.reps === initialReps)
+      return;
     if (!(await onSave(values))) reset(initialValues);
   });
   const weightField = register("weightKg", { valueAsNumber: true });
@@ -256,51 +286,68 @@ function ExerciseExecutionRow({
       className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
       onBlurCapture={(event) => {
         const nextFocused = event.relatedTarget;
-        if (nextFocused instanceof Node && event.currentTarget.contains(nextFocused)) return;
+        if (
+          nextFocused instanceof Node &&
+          event.currentTarget.contains(nextFocused)
+        )
+          return;
         void submitOverride();
       }}
     >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,220px)_minmax(0,220px)_auto]">
-        <input
-          id={`complete-${exercise.id}`}
-          className="mt-1 size-4 accent-emerald-400"
-          type="checkbox"
-          checked={checked}
-          disabled={isSaving}
-          onChange={(event) => void handleToggle(event.target.checked)}
-          aria-label={`Marcar ${exercise.name} como concluído`}
-        />
-        <label htmlFor={`complete-${exercise.id}`} className="min-w-0 cursor-pointer font-semibold text-white">
-          {exercise.name}
-        </label>
-        <label className="col-start-1 row-start-2 max-w-[220px] space-y-1 text-xs text-slate-400 lg:col-start-auto lg:row-start-auto">
-          <span className="sr-only">Carga (kg)</span>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <input
-            className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-            type="number"
-            min={0}
-            step={0.5}
+            id={`complete-${exercise.id}`}
+            className="size-4 shrink-0 accent-emerald-400"
+            type="checkbox"
+            checked={checked}
             disabled={isSaving}
-            {...weightField}
+            onChange={(event) => void handleToggle(event.target.checked)}
+            aria-label={`Marcar ${exercise.name} como concluído`}
           />
-        </label>
-        <label className="col-start-2 row-start-2 max-w-[220px] space-y-1 text-xs text-slate-400 lg:col-start-auto lg:row-start-auto">
-          <span className="sr-only">Repetições</span>
-          <input
-            className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-            disabled={isSaving}
-            {...repsField}
-          />
-        </label>
-        <Dumbbell size={17} className="col-start-5 row-start-1 hidden text-emerald-300 lg:block" aria-hidden="true" />
-        <div className="col-start-3 row-start-1 min-w-0 text-xs text-slate-500 lg:col-span-5 lg:col-start-1 lg:row-start-2">
-          {exercise.muscleGroup.replaceAll("_", " ")} · {exercise.sets} séries planejadas
+          <label
+            htmlFor={`complete-${exercise.id}`}
+            className="min-w-0 flex-1 cursor-pointer font-semibold text-white"
+          >
+            {exercise.name}
+          </label>
+          <div className="basis-full text-xs text-slate-500 lg:basis-auto lg:text-right">
+            {exercise.muscleGroup.replaceAll("_", " ")} · {exercise.sets} séries
+            planejadas
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
+          <label className="w-full space-y-1 text-xs text-slate-400 lg:max-w-[220px]">
+            <span className="block">Carga (kg)</span>
+            <input
+              className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
+              type="number"
+              min={0}
+              step={0.5}
+              disabled={isSaving}
+              {...weightField}
+            />
+          </label>
+          <label className="w-full space-y-1 text-xs text-slate-400 lg:max-w-[220px]">
+            <span className="block">Repetições</span>
+            <select
+              className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
+              disabled={isSaving}
+              {...repsField}
+            >
+              {repetitionOptions.map((reps) => (
+                <option key={reps} value={reps}>
+                  {reps}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
       {(formState.errors.weightKg || formState.errors.reps) && (
-          <p role="alert" className="mt-2 text-xs text-rose-300">
-            Informe uma carga válida e as repetições antes de salvar.
-          </p>
+        <p role="alert" className="mt-2 text-xs text-rose-300">
+          Informe uma carga válida e as repetições antes de salvar.
+        </p>
       )}
     </article>
   );
@@ -318,7 +365,9 @@ function useActiveWorkoutPage() {
   const refresh = useCallback(async () => {
     const requestId = ++loadRequestId.current;
     if (!user) {
-      setError("Sua sessão não está disponível. Entre novamente para carregar o treino.");
+      setError(
+        "Sua sessão não está disponível. Entre novamente para carregar o treino.",
+      );
       setLoading(false);
       return;
     }
@@ -334,7 +383,9 @@ function useActiveWorkoutPage() {
     } catch (reason) {
       if (requestId === loadRequestId.current) {
         setError(
-          reason instanceof Error ? reason.message : "Não foi possível carregar o treino ativo.",
+          reason instanceof Error
+            ? reason.message
+            : "Não foi possível carregar o treino ativo.",
         );
       }
     } finally {
@@ -371,7 +422,9 @@ function useActiveWorkoutPage() {
         return true;
       } catch (reason) {
         const message =
-          reason instanceof Error ? reason.message : "Não foi possível salvar o treino.";
+          reason instanceof Error
+            ? reason.message
+            : "Não foi possível salvar o treino.";
         setError(message);
         toast.error("Não foi possível salvar a alteração", {
           description: message,

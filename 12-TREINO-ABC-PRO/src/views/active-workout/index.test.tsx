@@ -112,6 +112,20 @@ describe("ActiveWorkoutView", () => {
     expect(screen.getByText("1/1 concluídos")).toBeInTheDocument();
   });
 
+  it("uses a flex layout with stacked fields on mobile and side-by-side fields on desktop", async () => {
+    renderView();
+
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "Marcar Supino Reto como concluído",
+    });
+    const card = checkbox.closest("article");
+    expect(card).not.toBeNull();
+    const content = card?.children[0];
+    expect(content).toHaveClass("flex", "flex-col");
+    expect(content?.children[0]).toHaveClass("flex", "flex-wrap");
+    expect(content?.children[1]).toHaveClass("flex", "flex-col", "lg:flex-row");
+  });
+
   it("groups exercises by muscle group and marks a group complete when all are checked", async () => {
     mocks.getActiveWorkout.mockResolvedValueOnce({
       ...activeWorkout,
@@ -215,9 +229,17 @@ describe("ActiveWorkoutView", () => {
     renderView();
 
     const load = (await screen.findByLabelText("Carga (kg)")) as HTMLInputElement;
-    const reps = screen.getByLabelText("Repetições");
+    const reps = screen.getByLabelText("Repetições") as HTMLSelectElement;
+    expect(reps.tagName).toBe("SELECT");
+    expect([...reps.options].map((option) => option.value)).toEqual([
+      "6",
+      "8",
+      "10",
+      "12",
+    ]);
+    expect(reps.value).toBe("10");
     fireEvent.change(load, { target: { value: "42.5" } });
-    fireEvent.change(reps, { target: { value: "10" } });
+    fireEvent.change(reps, { target: { value: "12" } });
     fireEvent.blur(reps);
 
     await waitFor(() => {
@@ -227,7 +249,7 @@ describe("ActiveWorkoutView", () => {
           executionProgress: {
             "list-a": expect.objectContaining({
               sessionOverrides: {
-                "exercise-1": { weightKg: 42.5, reps: "10" },
+                "exercise-1": { weightKg: 42.5, reps: "12" },
               },
             }),
           },
