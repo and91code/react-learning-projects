@@ -19,6 +19,7 @@ type AuthState = {
   setNeedsProfile: (user: User) => void;
   setAuthenticated: (user: User, profile: UserProfile) => void;
   setError: (error: string) => void;
+  reset: () => void;
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -52,5 +53,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({
       status: "error",
       error,
+    }),
+  reset: () =>
+    set({
+      status: "loading",
+      user: null,
+      profile: null,
+      error: "",
     }),
 }));

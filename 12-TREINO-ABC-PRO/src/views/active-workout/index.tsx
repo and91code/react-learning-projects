@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "../../components/ui/button";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import { getFirebaseServices } from "../../config/firebase";
 import {
   deleteActiveWorkout,
@@ -98,9 +99,7 @@ export function ActiveWorkoutView() {
   return (
     <section className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-          TREINO EM ANDAMENTO
-        </p>
+        <PageEyebrow>TREINO EM ANDAMENTO</PageEyebrow>
         <h1 className="flex items-center gap-3 text-3xl font-bold text-white">
           <Dumbbell className="text-emerald-300" />
           {workout.title}

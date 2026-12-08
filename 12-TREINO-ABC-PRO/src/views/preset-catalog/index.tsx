@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import { getFirebaseServices } from "../../config/firebase";
 import { listPresetSheets } from "../../repositories/catalog.repository";
 import { getActiveWorkout } from "../../repositories/active-workout.repository";
@@ -51,9 +52,7 @@ export function PresetCatalogView() {
   return (
     <section className="space-y-6">
       <header>
-        <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-          CATÁLOGO APROVADO
-        </p>
+        <PageEyebrow>CATÁLOGO APROVADO</PageEyebrow>
         <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-white"><Dumbbell className="text-emerald-300" />Fichas prontas</h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-400">
           Explore fichas por nível e grupos musculares. A ficha selecionada é

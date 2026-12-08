@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import { getFirebaseServices } from "../../config/firebase";
 import { listMuscleLists } from "../../repositories/catalog.repository";
 import { createWorkoutSheet } from "../../repositories/workout-sheet.repository";
@@ -81,9 +82,7 @@ export function MuscleListCatalogView() {
     <section className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-            CATÁLOGO APROVADO
-          </p>
+          <PageEyebrow>CATÁLOGO APROVADO</PageEyebrow>
           <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-white">
             <Dumbbell className="text-emerald-300" />
             Listas musculares

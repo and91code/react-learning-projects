@@ -6,6 +6,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import { getFirebaseServices } from "../../config/firebase";
 import { QuickActivityFormSchema } from "../../schemas/fitness.schemas";
 import { registerQuickActivity } from "../../services/activity.service";
@@ -107,9 +108,7 @@ function QuickActivityFormContent({
   return (
     <section className={showHeader ? "mx-auto max-w-2xl space-y-6" : "space-y-4"}>
       {showHeader && <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-          REGISTRO DE ATIVIDADE
-        </p>
+        <PageEyebrow>REGISTRO DE ATIVIDADE</PageEyebrow>
         <h1 className="flex items-center gap-3 text-3xl font-bold text-white">
           <Footprints className="text-emerald-300" />
           Registrar cardio ou atividade avulsa

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getFirebaseServices } from "../../config/firebase";
 import { getActivityLog } from "../../repositories/activity.repository";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import type { ActivityLog } from "../../schemas/fitness.schemas";
 import { useAuthStore } from "../../stores/useAuthStore";
 
@@ -98,9 +99,7 @@ export function ActivityDetailsView() {
         <ArrowLeft size={16} aria-hidden="true" /> Voltar à página inicial
       </Link>
       <header className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
-        <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-          REGISTRO DE ATIVIDADE
-        </p>
+        <PageEyebrow>REGISTRO DE ATIVIDADE</PageEyebrow>
         <h1 className="mt-2 flex items-center gap-3 text-2xl font-bold text-white sm:text-3xl">
           <ActivityIcon aria-hidden="true" className="shrink-0 text-emerald-300" />
           {activity.title}

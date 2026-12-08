@@ -1,12 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, UserRound } from "lucide-react";
+import { Check, Database, RefreshCw, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "../../components/ui/button";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
+import { ProfileAvatar } from "../../components/ui/profile-avatar";
 import { getFirebaseServices } from "../../config/firebase";
 import { ProfileSetupSchema } from "../../schemas/auth.schemas";
-import { updateUserProfile } from "../../services/profile.service";
+import {
+  refreshGoogleUserProfile,
+  updateUserProfile,
+} from "../../services/profile.service";
 import { useAuthStore } from "../../stores/useAuthStore";
 
 type ProfileInput = z.input<typeof ProfileSetupSchema>;
@@ -15,9 +20,14 @@ export function AccountView() {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
+  const resetStore = useAuthStore((state) => state.reset);
   const [saveError, setSaveError] = useState("");
   const [saveSuccess, setSaveSuccess] = useState("");
   const [isSaving, setSaving] = useState(false);
+  const [reauthError, setReauthError] = useState("");
+  const [reauthSuccess, setReauthSuccess] = useState("");
+  const [isReauthenticating, setReauthenticating] = useState(false);
+  const [resetError, setResetError] = useState("");
   const {
     register,
     handleSubmit,
@@ -55,12 +65,49 @@ export function AccountView() {
     }
   });
 
+  const updateFromGoogle = async () => {
+    if (!user || !profile) {
+      setReauthError("Sua sessão expirou. Entre novamente para atualizar o perfil.");
+      return;
+    }
+
+    setReauthenticating(true);
+    setReauthError("");
+    setReauthSuccess("");
+    try {
+      const updatedProfile = await refreshGoogleUserProfile(user);
+      setAuthenticated(user, updatedProfile);
+      setReauthSuccess("Nome e foto atualizados pela conta Google.");
+    } catch (reason) {
+      setReauthError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível atualizar o perfil pela conta Google.",
+      );
+    } finally {
+      setReauthenticating(false);
+    }
+  };
+
+  const clearLocalData = () => {
+    setResetError("");
+    try {
+      window.localStorage.clear();
+      resetStore();
+      window.location.reload();
+    } catch (reason) {
+      setResetError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível limpar os dados locais.",
+      );
+    }
+  };
+
   return (
     <section className="mx-auto max-w-2xl space-y-6">
       <header>
-        <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-          CONTA
-        </p>
+        <PageEyebrow>CONTA</PageEyebrow>
         <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-white">
           <UserRound aria-hidden="true" className="text-emerald-300" /> Meu perfil
         </h1>
@@ -70,17 +117,11 @@ export function AccountView() {
         onSubmit={(event) => void save(event)}
       >
         <div className="flex items-center gap-4">
-          {user?.photoURL ? (
-            <img
-              src={user.photoURL}
-              alt="Foto do perfil recebida na autenticação"
-              className="size-20 rounded-full border border-white/10 object-cover"
-            />
-          ) : (
-            <span className="flex size-20 items-center justify-center rounded-full border border-white/10 bg-slate-950 text-emerald-300">
-              <UserRound size={32} aria-hidden="true" />
-            </span>
-          )}
+          <ProfileAvatar
+            key={user?.photoURL ?? "no-auth-photo"}
+            photoURL={user?.photoURL}
+            size="lg"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm text-slate-200">{profile?.email}</p>
             <p className="mt-1 text-xs text-slate-500">Foto do perfil fornecida pela autenticação</p>
@@ -104,6 +145,65 @@ export function AccountView() {
           </Button>
         </div>
       </form>
+
+      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
+          <RefreshCw size={18} className="text-emerald-300" aria-hidden="true" />
+          Atualizar com a conta Google
+        </h2>
+        <p className="text-sm text-slate-400">
+          Reautentique sua conta Google para atualizar o nome e a foto do perfil
+          no Firebase Authentication e no cadastro do aplicativo.
+        </p>
+        {reauthError && (
+          <p role="alert" className="text-sm text-rose-300">
+            {reauthError}
+          </p>
+        )}
+        {reauthSuccess && (
+          <p role="status" className="text-sm text-emerald-300">
+            {reauthSuccess}
+          </p>
+        )}
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            icon={<RefreshCw size={15} aria-hidden="true" />}
+            disabled={isReauthenticating}
+            onClick={() => void updateFromGoogle()}
+          >
+            {isReauthenticating ? "Autenticando..." : "Autenticar com Google"}
+          </Button>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
+          <Database size={18} className="text-emerald-300" aria-hidden="true" />
+          Recarregar dados do aplicativo
+        </h2>
+        <p className="text-sm text-slate-400">
+          Limpa o armazenamento local e o estado carregado no navegador, mantém
+          sua sessão ativa e inicia novamente a leitura dos dados salvos no
+          Firebase. Seus registros na base não serão apagados.
+        </p>
+        {resetError && (
+          <p role="alert" className="text-sm text-rose-300">
+            {resetError}
+          </p>
+        )}
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            icon={<Database size={15} aria-hidden="true" />}
+            onClick={clearLocalData}
+          >
+            Limpar dados locais e recarregar
+          </Button>
+        </div>
+      </section>
     </section>
   );
 }

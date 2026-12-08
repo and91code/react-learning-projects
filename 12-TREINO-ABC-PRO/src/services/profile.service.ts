@@ -1,4 +1,4 @@
-import type { User } from "firebase/auth";
+import { updateProfile, type User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore";
 import { getFirebaseServices } from "../config/firebase";
 import type { ProfileSetupInput } from "../schemas/auth.schemas";
@@ -7,6 +7,7 @@ import {
   updateUserProfile as persistUserProfile,
   updateUserWeeklyGoal,
 } from "../repositories/user.repository";
+import { reauthenticateWithGoogle } from "./auth.service";
 
 export async function completeUserProfile(
   user: User,
@@ -40,4 +41,19 @@ export async function updateUserProfile(
   updates: Pick<import("../schemas/fitness.schemas").UserProfile, "name" | "photoURL">,
 ) {
   return persistUserProfile(db, uid, updates);
+}
+
+export async function refreshGoogleUserProfile(user: User) {
+  const { db } = getFirebaseServices();
+  const googleProfile = await reauthenticateWithGoogle(user);
+
+  await updateProfile(user, {
+    displayName: googleProfile.name,
+    photoURL: googleProfile.photoURL,
+  });
+
+  return persistUserProfile(db, user.uid, {
+    name: googleProfile.name,
+    photoURL: googleProfile.photoURL,
+  });
 }

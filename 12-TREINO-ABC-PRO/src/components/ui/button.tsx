@@ -15,9 +15,9 @@ const buttonVariants = cva(
         danger: 'text-rose-300 hover:bg-rose-400/10',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-lg px-3 text-xs',
-        icon: 'size-9',
+        default: 'h-12 px-4 py-2 sm:h-10',
+        sm: 'h-11 min-w-11 rounded-lg px-3 text-xs sm:h-8 sm:min-h-8 sm:min-w-0',
+        icon: 'size-12 sm:size-9',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Dialog } from "../../components/ui/dialog";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import { getFirebaseServices } from "../../config/firebase";
 import {
   exerciseCatalog,
@@ -89,9 +90,7 @@ export function WorkoutSheetsView() {
     <section className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-            TREINOS PERSONALIZADOS
-          </p>
+          <PageEyebrow>TREINOS PERSONALIZADOS</PageEyebrow>
           <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-white"><ClipboardList className="text-emerald-300" />Minhas fichas</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-400">
             Organize listas de exercícios e ajuste as metas de cada movimento.

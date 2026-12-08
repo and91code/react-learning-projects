@@ -19,6 +19,7 @@ import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z } from "zod";
 import { Button } from "../../components/ui/button";
+import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import { getFirebaseServices } from "../../config/firebase";
 import type {
   ActivityLog,
@@ -173,9 +174,7 @@ export function HomeView() {
     <section className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-            VISÃO GERAL
-          </p>
+          <PageEyebrow>VISÃO GERAL</PageEyebrow>
           <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-white">
             <HomeIcon />
             Olá, {profile?.name ?? "atleta"}
@@ -430,9 +429,7 @@ export function HomeView() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300">
-              PARA COMEÇAR
-            </p>
+            <PageEyebrow>PARA COMEÇAR</PageEyebrow>
             <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold text-white">
               <Library className="text-emerald-300" />
               Fichas prontas
