@@ -486,9 +486,9 @@ export function HomeView() {
   );
 }
 
-function HomeIcon() {
-  return <CalendarDays aria-hidden="true" className="text-emerald-300" />;
-}
+// function HomeIcon() {
+//   return <CalendarDays aria-hidden="true" className="text-emerald-300" />;
+// }
 
 function MetricCard({
   title,
