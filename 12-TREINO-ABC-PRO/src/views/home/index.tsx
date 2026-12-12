@@ -1,26 +1,28 @@
+import { cn } from "@/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  CalendarDays,
   Activity,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
   Eye,
   Flame,
-  Timer,
-  Library,
-  X,
   Footprints,
+  Library,
+  Timer,
+  X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z } from "zod";
 import { Button } from "../../components/ui/button";
 import { PageEyebrow } from "../../components/ui/page-eyebrow";
 import { getFirebaseServices } from "../../config/firebase";
+import { listActivityLogsForDate } from "../../repositories/activity.repository";
 import type {
   ActivityLog,
   ActivityType,
@@ -28,13 +30,12 @@ import type {
   PresetSheet,
 } from "../../schemas/fitness.schemas";
 import { getLocalDateKey } from "../../services/activity.service";
-import { updateWeeklyGoal } from "../../services/profile.service";
 import {
   calculateHomeMetrics,
   getDaysInMonth,
   loadHomeData,
 } from "../../services/home.service";
-import { listActivityLogsForDate } from "../../repositories/activity.repository";
+import { updateWeeklyGoal } from "../../services/profile.service";
 import { useAuthStore } from "../../stores/useAuthStore";
 import { QuickActivityDialog } from "../quick-activity";
 
@@ -164,7 +165,10 @@ export function HomeView() {
   }
   if (error) {
     return (
-      <p role="alert" className="rounded-xl border border-rose-400/30 p-4 text-rose-200">
+      <p
+        role="alert"
+        className="rounded-xl border border-rose-400/30 p-4 text-rose-200"
+      >
         {error}
       </p>
     );
@@ -175,16 +179,18 @@ export function HomeView() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <PageEyebrow>VISÃO GERAL</PageEyebrow>
-          <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-white">
-            <HomeIcon />
+          <h1 className="mt-2 flex items-center gap-3 text-2xl lg:text-3xl font-bold text-white">
             Olá, {profile?.name ?? "atleta"}
           </h1>
           <p className="mt-2 text-sm text-slate-400">
             Acompanhe seus treinos e atividades.
           </p>
         </div>
-        <Button icon={<Footprints size={16} />} onClick={() => setActivityOpen(true)}>
-            Registrar atividade
+        <Button
+          icon={<Footprints size={16} />}
+          onClick={() => setActivityOpen(true)}
+        >
+          Registrar atividade
         </Button>
       </header>
 
@@ -235,7 +241,10 @@ export function HomeView() {
           <div className="flex items-center gap-3">
             <Timer size={20} className="text-emerald-300" />
             <div>
-              <h2 className="flex items-center gap-2 font-semibold text-white"><Timer size={16} className="text-emerald-300" />Meta semanal</h2>
+              <h2 className="flex items-center gap-2 font-semibold text-white">
+                <Timer size={16} className="text-emerald-300" />
+                Meta semanal
+              </h2>
               <p className="text-sm text-slate-400">
                 {metrics.activeDaysThisWeek} / {profile?.weeklyGoal ?? 4} dias
                 ativos nesta semana
@@ -326,7 +335,12 @@ export function HomeView() {
       </div>
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={cn(
+            "gird gap-2 space-y-2",
+            "md:flex md:flex-wrap md:items-center md:justify-between",
+          )}
+        >
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold text-white">
               <CalendarDays className="text-emerald-300" />
@@ -352,7 +366,7 @@ export function HomeView() {
             >
               Mês anterior
             </Button>
-            <h3 className="min-w-0 text-center font-medium capitalize text-white">
+            <h3 className="min-w-0 text-center font-medium capitalize text-white w-full lg:w-fit">
               {getMonthTitle(displayedMonth)}
             </h3>
             <Button
@@ -464,7 +478,10 @@ export function HomeView() {
           onClose={closeSelectedDay}
         />
       )}
-      <QuickActivityDialog open={isActivityOpen} onClose={() => setActivityOpen(false)} />
+      <QuickActivityDialog
+        open={isActivityOpen}
+        onClose={() => setActivityOpen(false)}
+      />
     </section>
   );
 }
@@ -487,7 +504,10 @@ function MetricCard({
   return (
     <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
       <div className="flex items-center justify-between text-slate-400">
-        <span className="flex items-center gap-2 text-sm"><span className="text-emerald-300">{icon}</span>{title}</span>
+        <span className="flex items-center gap-2 text-sm">
+          <span className="text-emerald-300">{icon}</span>
+          {title}
+        </span>
       </div>
       <p className="mt-3 text-2xl font-bold text-white">{value}</p>
       <p className="mt-1 text-xs text-slate-500">{detail}</p>
@@ -498,10 +518,11 @@ function MetricCard({
 function PresetCard({ preset }: { preset: PresetSheet }) {
   return (
     <article className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-      <p className="text-xs font-semibold text-emerald-300">
-        {preset.level}
-      </p>
-      <h3 className="mt-2 flex items-center gap-2 font-semibold text-white"><Dumbbell size={15} className="text-emerald-300" />{preset.title}</h3>
+      <p className="text-xs font-semibold text-emerald-300">{preset.level}</p>
+      <h3 className="mt-2 flex items-center gap-2 font-semibold text-white">
+        <Dumbbell size={15} className="text-emerald-300" />
+        {preset.title}
+      </h3>
       <p className="mt-2 line-clamp-2 text-sm text-slate-400">
         {preset.description}
       </p>
@@ -559,20 +580,24 @@ function ActivityDayDialog({
     }
     if (event.key !== "Tab") return;
 
-    const focusableElements =
-      dialogRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
+    const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
     if (!focusableElements?.length) return;
 
     const first = focusableElements[0];
     const last = focusableElements[focusableElements.length - 1];
-    const focusIsOutside =
-      !dialogRef.current?.contains(document.activeElement);
-    if (event.shiftKey && (document.activeElement === first || focusIsOutside)) {
+    const focusIsOutside = !dialogRef.current?.contains(document.activeElement);
+    if (
+      event.shiftKey &&
+      (document.activeElement === first || focusIsOutside)
+    ) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && (document.activeElement === last || focusIsOutside)) {
+    } else if (
+      !event.shiftKey &&
+      (document.activeElement === last || focusIsOutside)
+    ) {
       event.preventDefault();
       first.focus();
     }
@@ -635,7 +660,11 @@ function ActivityDayDialog({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="flex items-center gap-2 font-medium text-white">
-                    {log.type === "MUSCULACAO" ? <Dumbbell size={15} className="text-emerald-300" /> : <Activity size={15} className="text-emerald-300" />}
+                    {log.type === "MUSCULACAO" ? (
+                      <Dumbbell size={15} className="text-emerald-300" />
+                    ) : (
+                      <Activity size={15} className="text-emerald-300" />
+                    )}
                     {log.title}
                   </h3>
                   <span className="text-xs text-slate-400">
@@ -712,10 +741,7 @@ function useHomePage() {
     setError("");
     void (async () => {
       try {
-        const data = await loadHomeData(
-          getFirebaseServices().db,
-          user.uid,
-        );
+        const data = await loadHomeData(getFirebaseServices().db, user.uid);
         if (requestId !== loadRequestId.current) return;
         setActiveWorkout(data.activeWorkout);
         setCheckins(data.checkins);

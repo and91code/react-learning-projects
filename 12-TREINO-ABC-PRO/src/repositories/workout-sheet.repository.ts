@@ -9,7 +9,9 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import {
+  NewWorkoutSheetSchema,
   WorkoutSheetSchema,
+  type NewWorkoutSheet,
   type WorkoutSheet,
 } from "../schemas/fitness.schemas";
 import { assertOnline } from "../services/network.service";
@@ -61,7 +63,7 @@ export async function getWorkoutSheet(
 
 export async function createWorkoutSheet(
   db: Firestore,
-  input: Omit<WorkoutSheet, "id">,
+  input: Omit<NewWorkoutSheet, "id">,
 ): Promise<WorkoutSheet> {
   assertOnline();
   const existingSheets = await getDocsFromServer(
@@ -75,7 +77,7 @@ export async function createWorkoutSheet(
   }
 
   const sheetRef = doc(collection(db, "workout_sheets"));
-  const sheet = WorkoutSheetSchema.parse({ ...input, id: sheetRef.id });
+  const sheet = NewWorkoutSheetSchema.parse({ ...input, id: sheetRef.id });
   await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(sheetRef);
     if (snapshot.exists()) {
@@ -90,7 +92,7 @@ export async function updateWorkoutSheet(
   db: Firestore,
   userId: string,
   sheetId: string,
-  updates: Pick<WorkoutSheet, "title" | "description" | "lists">,
+  updates: Pick<NewWorkoutSheet, "title" | "description" | "lists" | "level">,
 ): Promise<WorkoutSheet> {
   assertOnline();
   const sheetRef = doc(db, "workout_sheets", sheetId);
@@ -116,6 +118,7 @@ export async function updateWorkoutSheet(
       ...updates,
       updatedAt: new Date().toISOString(),
     });
+    NewWorkoutSheetSchema.parse(updatedSheet);
     const firestoreData = { ...updatedSheet };
     if (firestoreData.description === undefined) {
       delete firestoreData.description;

@@ -32,14 +32,7 @@ type PendingWorkoutList = {
 };
 
 function toExercise(entry: ExerciseCatalogEntry): Exercise {
-  return {
-    id: entry.id,
-    name: entry.name,
-    muscleGroup: entry.primaryMuscleTag,
-    sets: entry.defaultSets,
-    reps: entry.defaultReps,
-    weightKg: entry.suggestedWeightKg,
-  };
+  return entry;
 }
 
 function parsePresetLevel(value: string): PresetLevel {
@@ -93,6 +86,15 @@ export function parseApprovedWorkoutCatalog(
   const finishPreset = () => {
     if (!currentPreset) return;
     finishList();
+    if (currentPreset.muscleTags.length === 0) {
+      currentPreset.muscleTags = [
+        ...new Set(
+          currentPreset.lists.flatMap((list) =>
+            list.exercises.map((exercise) => exercise.muscleGroup),
+          ),
+        ),
+      ];
+    }
     presetSheets.push(PresetSheetSchema.parse(currentPreset));
     currentPreset = null;
   };
@@ -110,7 +112,9 @@ export function parseApprovedWorkoutCatalog(
     }
 
     if (section === "muscle-lists") {
-      const groupMatch = line.match(/^### \d+\. .+ \(`([A-Z_]+)`\)$/);
+      const groupMatch = line.match(
+        /^### \d+\. .+ \(`([A-Z_]+)`(?: —[^)]*)?\)$/,
+      );
       if (groupMatch) {
         muscleGroup = MuscleGroupEnum.parse(groupMatch[1]);
         continue;
@@ -159,15 +163,19 @@ export function parseApprovedWorkoutCatalog(
       continue;
     }
 
-    const presetMatch = line.match(/^#### \d+\. Ficha ([A-Z]\d+):\s*(.+)$/);
+    const presetMatch = line.match(
+      /^(?:#### \d+\. Ficha ([A-Z]\d+):\s*(.+)|\d+\. \*\*Ficha ([A-Z]\d+):\s*(.+)\*\*)$/,
+    );
     if (presetMatch) {
       finishPreset();
-      if (!presetLevel) {
-        throw new Error(`Missing performance level for preset ${presetMatch[1]}.`);
+      const presetId = presetMatch[1] ?? presetMatch[3];
+      const presetTitle = presetMatch[2] ?? presetMatch[4];
+      if (!presetLevel || !presetId || !presetTitle) {
+        throw new Error(`Missing performance level for preset ${presetId ?? "unknown"}.`);
       }
       currentPreset = {
-        id: presetMatch[1],
-        title: presetMatch[2],
+        id: presetId,
+        title: presetTitle,
         level: presetLevel,
         description: presetDescription,
         muscleTags: [],
@@ -185,14 +193,14 @@ export function parseApprovedWorkoutCatalog(
     }
 
     const listMatch = line.match(
-      /^\* \*\*Lista ([A-E]) — (.+?) \(\d+ exercícios?\):\*\*$/,
+      /^\s*\* \*\*Lista ([A-E])(?: — (.+?) \(\d+ exercícios?\)| \((.+?)\)):\*\*/,
     );
     if (listMatch && currentPreset) {
       finishList();
       currentList = {
         letter: listMatch[1],
-        title: listMatch[2],
-        exerciseLines: [],
+        title: listMatch[2] ?? listMatch[3],
+        exerciseLines: parseExerciseLines(line),
       };
       continue;
     }

@@ -37,6 +37,7 @@ describe("PresetCatalogView", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     useAuthStore.setState({
       status: "authenticated",
       user: { uid: "user-1" } as User,
@@ -48,7 +49,7 @@ describe("PresetCatalogView", () => {
     mocks.activatePresetSheet.mockResolvedValue(undefined);
   });
 
-  it("filters and previews approved preset workout content", async () => {
+  it("filters presets and opens their read-only details", async () => {
     render(
       <MemoryRouter>
         <PresetCatalogView />
@@ -61,19 +62,88 @@ describe("PresetCatalogView", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Adaptação Full Body (2x ou 3x/semana)",
+        name: "Adaptação Full Body Máquina & Corpo (2x a 3x/semana)",
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Prévia das listas" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Visualizar Adaptação Full Body/ }));
     expect(await screen.findByText(/Supino Máquina Articulado/)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("button", { name: "Usar ficha" })).toBeInTheDocument();
   });
 
-  it("activates a preset from the approved catalog", async () => {
+  it("matches any of multiple selected muscle groups and retains the same rows in table view", async () => {
+    render(
+      <MemoryRouter>
+        <PresetCatalogView />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { name: "Fichas prontas" });
+    const groups = ["PEITO", "COSTAS"];
+    fireEvent.click(screen.getByRole("checkbox", { name: "PEITO" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "COSTAS" }));
+
+    const expectedTitles = approvedPresetSheets
+      .filter((preset) =>
+        preset.muscleTags.some((tag) => groups.includes(tag)),
+      )
+      .map((preset) => preset.title);
+    const cardTitles = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+    expect(cardTitles).toEqual(expectedTitles);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Visualização em cards; alternar para tabela",
+      }),
+    );
+    const tableTitles = screen
+      .getAllByRole("rowheader")
+      .map((heading) => heading.textContent);
+    expect(tableTitles).toEqual(expectedTitles);
+  });
+
+  it("restores filters after leaving and returning to the catalog", async () => {
+    const firstVisit = render(
+      <MemoryRouter>
+        <PresetCatalogView />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { name: "Fichas prontas" });
+    fireEvent.change(screen.getByLabelText("Buscar fichas"), {
+      target: { value: "Adaptação Full Body" },
+    });
+    fireEvent.change(screen.getByLabelText("Nível"), {
+      target: { value: "MEDIO" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "PEITO" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Visualização em cards; alternar para tabela",
+      }),
+    );
+    firstVisit.unmount();
+
+    render(
+      <MemoryRouter>
+        <PresetCatalogView />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { name: "Fichas prontas" });
+
+    expect(screen.getByLabelText("Buscar fichas")).toHaveValue("Adaptação Full Body");
+    expect(screen.getByLabelText("Nível")).toHaveValue("MEDIO");
+    expect(screen.getByRole("checkbox", { name: "PEITO" })).toBeChecked();
+    expect(
+      screen.getByRole("button", {
+        name: "Visualização em cards; alternar para tabela",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("activates a preset from its details modal", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(
       <MemoryRouter>
@@ -85,7 +155,10 @@ describe("PresetCatalogView", () => {
       target: { value: "Adaptação Full Body" },
     });
     fireEvent.click(
-      await screen.findByRole("button", { name: "Iniciar ficha" }),
+      await screen.findByRole("button", { name: /Visualizar Adaptação Full Body/ }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Usar ficha" }),
     );
 
     await waitFor(() => {

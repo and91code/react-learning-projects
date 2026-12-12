@@ -158,4 +158,39 @@ describe("completeActiveWorkoutList", () => {
     expect(result.activeWorkout.currentListIndex).toBe(0);
     expect(result.activeWorkout.executionProgress).toEqual({});
   });
+
+  it("records a manually completed list even when no exercise was checked", async () => {
+    const workoutWithoutProgress = {
+      ...activeWorkout,
+      executionProgress: {},
+    };
+    mocks.transactionGet.mockImplementation(async (reference: { collection: string }) =>
+      reference.collection === "active_workouts"
+        ? { exists: () => true, data: () => workoutWithoutProgress }
+        : { exists: () => false, data: () => undefined },
+    );
+
+    const result = await completeActiveWorkoutList(
+      db,
+      "user-1",
+      (workout, list, progress, timestamp) => ({
+        userId: workout.userId,
+        type: "MUSCULACAO",
+        title: `${workout.title} - ${list.title}`,
+        executedAt: timestamp.toISOString(),
+        dateKey: "2026-12-05",
+        summaryMetrics: {
+          completedExercises: progress?.completedExerciseIds.length ?? 0,
+          totalExercises: list.exercises.length,
+        },
+      }),
+      new Date("2026-12-05T12:00:00.000Z"),
+    );
+
+    expect(result.activityLog.summaryMetrics).toEqual({
+      completedExercises: 0,
+      totalExercises: 1,
+    });
+    expect(result.activeWorkout.currentListIndex).toBe(1);
+  });
 });

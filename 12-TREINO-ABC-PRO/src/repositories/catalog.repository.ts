@@ -23,12 +23,19 @@ export async function listPresetSheets(
     collection(db, "preset_sheets"),
   );
 
-  const presets = snapshot.docs
+  const firestorePresets = snapshot.docs
     .map((presetDoc) =>
       PresetSheetSchema.parse({ ...presetDoc.data(), id: presetDoc.id }),
-    )
-    .sort((left, right) => left.title.localeCompare(right.title));
-  return presets.length > 0 ? presets : approvedPresetSheets;
+    );
+  const presetsById = new Map(
+    firestorePresets.map((preset) => [preset.id, preset]),
+  );
+  for (const preset of approvedPresetSheets) {
+    presetsById.set(preset.id, preset);
+  }
+  return [...presetsById.values()].sort((left, right) =>
+    left.title.localeCompare(right.title),
+  );
 }
 
 export async function listMuscleLists(
@@ -37,10 +44,17 @@ export async function listMuscleLists(
   assertOnline();
   const snapshot = await getDocsFromServer(collection(db, "muscle_lists"));
 
-  const muscleLists = snapshot.docs
+  const firestoreMuscleLists = snapshot.docs
     .map((listDoc) =>
       MuscleListCatalogSchema.parse({ ...listDoc.data(), id: listDoc.id }),
-    )
-    .sort((left, right) => left.title.localeCompare(right.title));
-  return muscleLists.length > 0 ? muscleLists : approvedMuscleLists;
+    );
+  const muscleListsById = new Map(
+    firestoreMuscleLists.map((list) => [list.id, list]),
+  );
+  for (const list of approvedMuscleLists) {
+    muscleListsById.set(list.id, list);
+  }
+  return [...muscleListsById.values()].sort((left, right) =>
+    left.title.localeCompare(right.title),
+  );
 }

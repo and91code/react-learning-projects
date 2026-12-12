@@ -41,6 +41,7 @@ describe("MuscleListCatalogView", () => {
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     useAuthStore.setState({
       status: "authenticated",
       user: { uid: "user-1" } as User,
@@ -51,21 +52,42 @@ describe("MuscleListCatalogView", () => {
     mocks.createWorkoutSheet.mockResolvedValue(undefined);
   });
 
+  it("clears selected muscle groups with the inline control and uses a two-column mobile filter grid", async () => {
+    renderCatalog();
+
+    const groupFilter = await screen.findByLabelText("Grupo muscular");
+    fireEvent.click(groupFilter);
+    fireEvent.click(screen.getByRole("checkbox", { name: "PEITO" }));
+    expect(groupFilter).toHaveTextContent("1 selecionado(s)");
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar seleção de grupos" }));
+    expect(groupFilter).toHaveTextContent("Todos os grupos");
+
+    expect(groupFilter.closest("fieldset")?.parentElement).toHaveClass(
+      "grid",
+      "grid-cols-2",
+      "lg:flex",
+    );
+  });
+
   it("filters and creates a custom sheet from selected muscle lists", async () => {
     renderCatalog();
 
     fireEvent.change(await screen.findByLabelText("Buscar listas"), {
-      target: { value: "Peitoral Iniciante Máquinas" },
+      target: { value: "Peitoral Iniciante Máquinas & Corpo" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Selecionar listas" }));
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Selecionar Peitoral Iniciante Máquinas",
+        name: "Selecionar Peitoral Iniciante Máquinas & Corpo",
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Definir" }));
     fireEvent.change(screen.getByLabelText("Nome"), {
       target: { value: "Minha ficha de peito" },
+    });
+    fireEvent.change(screen.getByLabelText("Nível da ficha"), {
+      target: { value: "BAIXO" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Criar ficha" }));
 
@@ -75,12 +97,13 @@ describe("MuscleListCatalogView", () => {
         expect.objectContaining({
           userId: "user-1",
           title: "Minha ficha de peito",
+          level: "BAIXO",
           lists: [
             expect.objectContaining({
               id: "L-PEITO-01",
-              title: "Peitoral Iniciante Máquinas",
+              title: "Peitoral Iniciante Máquinas & Corpo",
               exercises: expect.arrayContaining([
-                expect.objectContaining({ id: "PEITO_04" }),
+                expect.objectContaining({ id: "PEITO_06" }),
               ]),
             }),
           ],
@@ -115,9 +138,9 @@ describe("MuscleListCatalogView", () => {
     renderCatalog();
 
     fireEvent.change(await screen.findByLabelText("Buscar listas"), {
-      target: { value: "Peitoral Iniciante Máquinas" },
+      target: { value: "Peitoral Iniciante Máquinas & Corpo" },
     });
-    await screen.findByRole("button", { name: "Prévia dos exercícios" });
+    await screen.findByRole("button", { name: "Visualizar" });
     expect(
       screen
         .queryAllByRole("button", { name: /^Selecionar .+/ })
@@ -126,7 +149,9 @@ describe("MuscleListCatalogView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Selecionar listas" }));
     fireEvent.click(
-      await screen.findByRole("button", { name: "Selecionar Peitoral Iniciante Máquinas" }),
+      await screen.findByRole("button", {
+        name: "Selecionar Peitoral Iniciante Máquinas & Corpo",
+      }),
     );
     expect(screen.getByText("1/5")).toBeInTheDocument();
 
@@ -144,7 +169,7 @@ describe("MuscleListCatalogView", () => {
     renderCatalog();
 
     const previews = await screen.findAllByRole("button", {
-      name: "Prévia dos exercícios",
+      name: "Visualizar",
     });
     fireEvent.click(previews[0]);
 
@@ -186,6 +211,9 @@ describe("MuscleListCatalogView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Definir" }));
     fireEvent.change(screen.getByLabelText("Nome"), {
       target: { value: "Minha nova ficha" },
+    });
+    fireEvent.change(screen.getByLabelText("Nível da ficha"), {
+      target: { value: "BAIXO" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Criar ficha" }));
 

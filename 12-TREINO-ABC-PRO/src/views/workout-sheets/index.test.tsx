@@ -8,6 +8,7 @@ import {
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExerciseCatalogPicker, WorkoutSheetEditorView, WorkoutSheetsView } from ".";
+import { exerciseCatalog } from "../../data/exercise-catalog";
 import { MuscleGroupEnum } from "../../schemas/fitness.schemas";
 
 const mocks = vi.hoisted(() => ({
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   createWorkoutSheet: vi.fn(),
   updateWorkoutSheet: vi.fn(),
   deleteWorkoutSheet: vi.fn(),
+  listPersonalExercises: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   user: { uid: "user-1" },
@@ -26,6 +28,10 @@ vi.mock("../../config/firebase", () => ({
 }));
 
 vi.mock("../../repositories/workout-sheet.repository", () => mocks);
+
+vi.mock("../../repositories/personal-exercise.repository", () => ({
+  listPersonalExercises: mocks.listPersonalExercises,
+}));
 
 vi.mock("sonner", () => ({
   toast: {
@@ -44,8 +50,10 @@ describe("WorkoutSheetsView", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     mocks.listWorkoutSheets.mockResolvedValue([]);
     mocks.getWorkoutSheet.mockResolvedValue(null);
+    mocks.listPersonalExercises.mockResolvedValue([]);
     mocks.createWorkoutSheet.mockImplementation(
       async (_db: unknown, sheet: Record<string, unknown>) => ({
         ...sheet,
@@ -54,7 +62,69 @@ describe("WorkoutSheetsView", () => {
     );
   });
 
-  it("filters the catalog by exercise name and primary muscle group", () => {
+  it("filters legacy sheets and provides the same actions in card and table views", async () => {
+    mocks.listWorkoutSheets.mockResolvedValueOnce([
+      {
+        id: "legacy-sheet",
+        userId: "user-1",
+        title: "Plano antigo",
+        lists: [
+          {
+            id: "legacy-list",
+            title: "Peito",
+            muscleTags: ["PEITO"],
+            exercises: [
+              {
+                id: "exercise-a",
+                name: "Supino reto",
+                muscleGroup: "PEITO",
+                sets: 3,
+                reps: "8-12",
+                weightKg: 20,
+              },
+            ],
+          },
+        ],
+        createdAt: "2026-12-01T10:00:00.000Z",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={["/fichas"]}>
+        <Routes>
+          <Route path="/fichas" element={<WorkoutSheetsView />} />
+          <Route path="/fichas/:sheetId/editar" element={<WorkoutSheetEditorView />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Pendente de classificação/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Nível"), {
+      target: { value: "MEDIO" },
+    });
+    expect(screen.getByText("Nenhuma ficha corresponde aos filtros.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Nível"), {
+      target: { value: "ALL" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Visualização em cards; alternar para tabela",
+      }),
+    );
+    expect(screen.getByRole("columnheader", { name: "Tags" })).toBeInTheDocument();
+    expect(screen.getAllByText("PEITO").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Usar ficha" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Visualizar ficha" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar ficha" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Excluir/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Visualizar ficha" }));
+    expect(screen.getByRole("dialog", { name: "Plano antigo" })).toBeInTheDocument();
+  });
+
+  it("filters the catalog by exercise name and primary muscle group", async () => {
     render(
       <ExerciseCatalogPicker
         onClose={() => undefined}
@@ -68,17 +138,17 @@ describe("WorkoutSheetsView", () => {
       target: { value: "Supino Reto" },
     });
     expect(
-      screen.getByRole("button", { name: "Adicionar Supino Reto com Barra" }),
+      await screen.findByRole("button", { name: "Adicionar Supino Reto com Barra" }),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Filtrar por região muscular"), {
       target: { value: "COSTAS" },
     });
-    expect(screen.getByText("Nenhum exercício encontrado para esses filtros."))
+    expect(await screen.findByText("Nenhum exercício encontrado para esses filtros."))
       .toBeInTheDocument();
   });
 
-  it("uses editable catalog defaults when adding an exercise to a custom sheet", async () => {
+  it("copies editable exercise prescription values into a custom sheet", async () => {
     render(
       <MemoryRouter initialEntries={["/fichas"]}>
         <Routes>
@@ -93,6 +163,9 @@ describe("WorkoutSheetsView", () => {
     fireEvent.change(screen.getByLabelText("Nome da ficha"), {
       target: { value: "Push Plan" },
     });
+    fireEvent.change(screen.getByLabelText("Nível"), {
+      target: { value: "MEDIO" },
+    });
     fireEvent.click(screen.getByRole("tab", { name: /Listas/ }));
     fireEvent.change(screen.getByLabelText("Nome da lista"), {
       target: { value: "Peito e ombros" },
@@ -106,12 +179,12 @@ describe("WorkoutSheetsView", () => {
       }),
     );
 
-    const sets = screen.getByLabelText("Séries sugeridas") as HTMLInputElement;
+    const sets = screen.getByLabelText("Séries") as HTMLSelectElement;
     const reps = screen.getByLabelText(
-      "Repetições sugeridas",
-    ) as HTMLInputElement;
+      "Repetições",
+    ) as HTMLSelectElement;
     const load = screen.getByLabelText(
-      "Carga planejada (kg)",
+      "Carga (kg)",
     ) as HTMLInputElement;
 
     expect(sets.value).toBe("4");
@@ -121,6 +194,11 @@ describe("WorkoutSheetsView", () => {
     fireEvent.change(sets, { target: { value: "5" } });
     fireEvent.change(reps, { target: { value: "10" } });
     fireEvent.change(load, { target: { value: "45" } });
+    expect(exerciseCatalog.find((entry) => entry.id === "PEITO_01")).toMatchObject({
+      sets: 4,
+      reps: "8-12",
+      weightKg: 40,
+    });
     fireEvent.click(screen.getByRole("button", { name: "Salvar ficha" }));
 
     await waitFor(() => {
@@ -151,6 +229,150 @@ describe("WorkoutSheetsView", () => {
     });
     expect(screen.getByRole("button", { name: "Salvar ficha" })).toBeInTheDocument();
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Ficha criada");
+  });
+
+  it("saves reordered lists and exercises without changing their identities or values", async () => {
+    mocks.getWorkoutSheet.mockResolvedValueOnce({
+      id: "sheet-1",
+      userId: "user-1",
+      title: "Push Plan",
+      lists: [
+        {
+          id: "list-a",
+          title: "Peito",
+          muscleTags: ["PEITO"],
+          exercises: [
+            {
+              id: "exercise-a",
+              name: "Supino reto",
+              muscleGroup: "PEITO",
+              sets: 4,
+              reps: "8-12",
+              weightKg: 40,
+            },
+            {
+              id: "exercise-b",
+              name: "Supino inclinado",
+              muscleGroup: "PEITO",
+              sets: 3,
+              reps: "10",
+              weightKg: 25,
+            },
+          ],
+        },
+        {
+          id: "list-b",
+          title: "Costas",
+          muscleTags: ["COSTAS"],
+          exercises: [
+            {
+              id: "exercise-c",
+              name: "Remada baixa",
+              muscleGroup: "COSTAS",
+              sets: 3,
+              reps: "12",
+              weightKg: 30,
+            },
+          ],
+        },
+      ],
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/fichas/sheet-1/editar"]}>
+        <Routes>
+          <Route path="/fichas/:sheetId/editar" element={<WorkoutSheetEditorView />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("heading", { name: "Editar ficha" });
+    fireEvent.change(screen.getByLabelText("Nível"), {
+      target: { value: "ALTO" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /Listas/ }));
+    expect(
+      screen.getByRole("button", {
+        name: "Mover Peito para cima, posição 1 de 2",
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", {
+        name: "Mover Costas para baixo, posição 2 de 2",
+      }),
+    ).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Mover Supino inclinado para cima, posição 2 de 2",
+      }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "Mover Supino inclinado para baixo, posição 1 de 2",
+        }),
+      ).toHaveFocus();
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Mover Costas para cima, posição 2 de 2",
+      }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "Mover Costas para baixo, posição 1 de 2",
+        }),
+      ).toHaveFocus();
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /Ficha/ }));
+    fireEvent.change(screen.getByLabelText("Nível"), {
+      target: { value: "MEDIO" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar ficha" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkoutSheet).toHaveBeenCalledWith(
+        {},
+        "user-1",
+        "sheet-1",
+        expect.objectContaining({
+          lists: [
+            expect.objectContaining({
+              id: "list-b",
+              exercises: [
+                expect.objectContaining({
+                  id: "exercise-c",
+                  name: "Remada baixa",
+                  weightKg: 30,
+                }),
+              ],
+            }),
+            expect.objectContaining({
+              id: "list-a",
+              exercises: [
+                expect.objectContaining({
+                  id: "exercise-b",
+                  name: "Supino inclinado",
+                  sets: 3,
+                  reps: "10",
+                  weightKg: 25,
+                }),
+                expect.objectContaining({
+                  id: "exercise-a",
+                  name: "Supino reto",
+                  sets: 4,
+                  reps: "8-12",
+                  weightKg: 40,
+                }),
+              ],
+            }),
+          ],
+        }),
+      );
+    });
   });
 
   it("confirms deletion of an existing sheet before removing it", async () => {
@@ -236,7 +458,10 @@ describe("WorkoutSheetsView", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Salvar ficha" }));
+    fireEvent.change(await screen.findByLabelText("Nível"), {
+      target: { value: "BAIXO" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar ficha" }));
 
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith("Não foi possível salvar a ficha", {

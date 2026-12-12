@@ -11,6 +11,8 @@ import { PresetCatalogView } from "./views/preset-catalog";
 import { MuscleListCatalogView } from "./views/muscle-list-catalog";
 import { AccountView } from "./views/account";
 import { ActivityDetailsView } from "./views/activity-details";
+import { ExerciseCatalogView } from "./views/exercise-catalog";
+import { ExerciseEditorView } from "./views/exercise-editor";
 
 export function AppRoutes() {
   const authStatus = useAuthStore((state) => state.status);
@@ -80,6 +82,9 @@ export function AppRoutes() {
           <Route path="/fichas/:sheetId/editar" element={<WorkoutSheetEditorView />} />
           <Route path="/fichas-prontas" element={<PresetCatalogView />} />
           <Route path="/listas-musculares" element={<MuscleListCatalogView />} />
+          <Route path="/exercicios" element={<ExerciseCatalogView />} />
+          <Route path="/exercicios/novo" element={<ExerciseEditorView />} />
+          <Route path="/exercicios/:exerciseId/editar" element={<ExerciseEditorView />} />
           <Route path="/treino-ativo" element={<ActiveWorkoutView />} />
           <Route path="/atividades/nova" element={<Navigate to="/" replace />} />
           <Route path="/conta" element={<AccountView />} />

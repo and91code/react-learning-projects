@@ -29,6 +29,18 @@ service cloud.firestore {
         && request.resource.data.userId == resource.data.userId;
     }
 
+    match /user_exercises/{exerciseId} {
+      allow get: if ownsUser(resource.data.userId)
+        && resource.data.id == exerciseId;
+      allow list, delete: if ownsUser(resource.data.userId);
+      allow create: if ownsUser(request.resource.data.userId)
+        && request.resource.data.id == exerciseId;
+      allow update: if ownsUser(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.id == exerciseId;
+    }
+
     match /preset_sheets/{presetId} {
       allow read: if true;
       allow write: if false;

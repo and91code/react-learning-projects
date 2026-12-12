@@ -2,7 +2,9 @@ import { z } from "zod";
 import csvContent from "../../catalogo_exercicios_musculacao.csv?raw";
 import {
   DifficultyEnum,
+  ExerciseSchema,
   MuscleGroupEnum,
+  type Exercise,
 } from "../schemas/fitness.schemas";
 
 const headers = [
@@ -12,9 +14,9 @@ const headers = [
   "secondaryMuscleTags",
   "difficulty",
   "equipment",
-  "defaultSets",
-  "defaultReps",
-  "suggestedWeightKg",
+  "sets",
+  "reps",
+  "weightKg",
   "defaultRestSeconds",
   "mechanicType",
   "instructions",
@@ -27,15 +29,15 @@ const ExerciseCatalogEntrySchema = z.object({
   secondaryMuscleTags: z.array(MuscleGroupEnum),
   difficulty: DifficultyEnum,
   equipment: z.string().min(1),
-  defaultSets: z.number().int().min(1).max(20),
-  defaultReps: z.string().min(1),
-  suggestedWeightKg: z.number().min(0),
+  sets: z.number().int().min(1).max(20),
+  reps: z.string().min(1),
+  weightKg: z.number().min(0),
   defaultRestSeconds: z.number().int().min(0),
   mechanicType: z.enum(["Composto", "Isolado"]),
   instructions: z.string(),
 });
 
-export type ExerciseCatalogEntry = z.infer<
+export type ExerciseCatalogEntry = Exercise & z.infer<
   typeof ExerciseCatalogEntrySchema
 >;
 
@@ -120,11 +122,11 @@ export function parseExerciseCatalog(csv: string): ExerciseCatalogEntry[] {
       .split(",")
       .map((tag) => tag.trim())
       .filter(Boolean);
-    const entry = ExerciseCatalogEntrySchema.parse({
+    const csvEntry = ExerciseCatalogEntrySchema.parse({
       ...values,
       secondaryMuscleTags,
-      defaultSets: parseNumber(columns[6], "defaultSets", line),
-      suggestedWeightKg: parseNumber(columns[8], "suggestedWeightKg", line),
+      sets: parseNumber(columns[6], "sets", line),
+      weightKg: parseNumber(columns[8], "weightKg", line),
       defaultRestSeconds: parseNumber(
         columns[9],
         "defaultRestSeconds",
@@ -132,11 +134,15 @@ export function parseExerciseCatalog(csv: string): ExerciseCatalogEntry[] {
       ),
     });
 
-    if (ids.has(entry.id)) {
-      throw new Error(`Duplicate exercise id "${entry.id}" on line ${line}.`);
+    if (ids.has(csvEntry.id)) {
+      throw new Error(`Duplicate exercise id "${csvEntry.id}" on line ${line}.`);
     }
-    ids.add(entry.id);
-    return entry;
+    ids.add(csvEntry.id);
+    const normalized = ExerciseSchema.parse({
+      ...csvEntry,
+      muscleGroup: csvEntry.primaryMuscleTag,
+    });
+    return { ...normalized, ...csvEntry };
   });
 }
 

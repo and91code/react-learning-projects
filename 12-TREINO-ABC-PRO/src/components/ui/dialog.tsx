@@ -85,7 +85,7 @@ export function Dialog({
             icon={<X size={16} />}
             onClick={onClose}
           >
-            Fechar
+            <span className="sr-only">Fechar janela</span>
           </Button>
         </header>
         {children}

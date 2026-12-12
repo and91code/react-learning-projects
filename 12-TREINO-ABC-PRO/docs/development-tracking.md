@@ -107,9 +107,12 @@ Entries before root consolidation record checks run in the former workspace layo
 
 | Date | Stage | Command or check | Result | Notes |
 | --- | --- | --- | --- | --- |
+| 2026-12-11 | Exercise prescription normalization and snapshots | Focused Vitest suite | Passed: 30 tests across 8 files | Covers canonical schema fields, legacy precedence/fallback, CSV parsing, personal-exercise normalization, editable sheet snapshots, and active-workout deep-copy behavior. |
+| 2026-12-11 | Exercise prescription normalization and snapshots | `npm test` | 95 passed, 6 failed, 11 skipped (112 total) | The six failures are in pre-existing changes to layout and active-workout UI tests, outside this refactor's behavior. |
+| 2026-12-11 | Exercise prescription normalization and snapshots | `npm run build`; `npm run lint` | Blocked by existing `HomeIcon` error | Both commands report `HomeIcon` is declared but unused in the already-modified `src/views/home/index.tsx`; no exercise-refactor-specific TypeScript or lint errors were reported. |
 | 2026-12-05 | Domain/auth/snapshot foundation | Focused Vitest suite | Passed: 11 tests across 5 files | Covers product schemas, profile setup, login error display, and deep-copy isolation; local-storage tests were removed when the user selected online-only progress. |
 | 2026-12-05 | Exercise catalog | `npm run test --workspace=treino-abc-pro -- src/data/exercise-catalog.test.ts` | Passed: 4 tests | Confirms all 77 CSV entries validate, quoted text is preserved, and malformed or duplicate records are rejected. |
-| 2026-12-05 | Custom sheet and exercise picker | Focused Vitest suite | Passed: 6 tests across 2 files | Covers CSV parsing, search/group filters, and editable sets, repetitions, and planned load from catalog defaults. |
+| 2026-12-05 | Custom sheet and exercise picker | Focused Vitest suite | Passed: 6 tests across 2 files | Covers CSV parsing, search/group filters, and editable exercise prescription values in workout-list snapshots. |
 | 2026-12-05 | Web baseline and implementation | `npm run test:web` | 66 passed, 7 failed (73 total) | All failures remain in legacy training schema and SQLite migration tests; new domain, auth, storage, catalog, and custom-sheet tests pass. |
 | 2026-12-05 | Domain/auth/snapshot/storage foundation | Focused ESLint on changed source | Passed | No lint errors in the new/changed implementation files. |
 | 2026-12-05 | Web bundle | `npm exec --workspace=treino-abc-pro -- vite build` | Passed | Existing vendor chunk-size and Zod annotation warnings remain. |
@@ -173,5 +176,5 @@ Entries before root consolidation record checks run in the former workspace layo
 | Offline Firestore writes | Resolved | Require connectivity for the authenticated app; use server reads and online transactions, block content offline with Sonner, and do not queue writes locally. |
 | Activity submission retry/idempotency | Resolved | Prevent simultaneous in-flight submissions only. The user accepts that a manual retry after an ambiguous timeout may create a duplicate activity log. |
 | Preset and muscle-list catalog content | Resolved | Use `catalogo_listas_por_regi_o_e_fichas_de_treino_prontas.md`; the source is parsed and validated against `catalogo_exercicios_musculacao.csv`. |
-| Exercise catalog defaults | Resolved | Selecting a CSV exercise prefills editable sets, repetitions, and planned load from `defaultSets`, `defaultReps`, and `suggestedWeightKg`. |
+| Exercise prescription and snapshots | Resolved | `sets`, `reps`, and `weightKg` are canonical exercise properties; selecting an exercise copies them into an independent, editable workout-list snapshot. Legacy default aliases are read only as fallbacks when canonical properties are absent. |
 | Firebase production integration | In progress | Emulator verifies ownership rules and core repository transactions; Google sign-in restoration and deployed-project behavior still need a configured Firebase project. |

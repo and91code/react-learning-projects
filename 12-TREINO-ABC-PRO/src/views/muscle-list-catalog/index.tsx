@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Dumbbell, Eye, ListChecks, Plus, Search, X } from "lucide-react";
+import { Check, Dumbbell, Eye, ListChecks, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -8,30 +8,30 @@ import { z } from "zod";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
 import { PageEyebrow } from "../../components/ui/page-eyebrow";
+import {
+  CatalogCard,
+  CatalogTable,
+  CatalogViewControls,
+  type CatalogTableRow,
+  type CatalogViewMode,
+} from "../../components/catalog-presentation";
+import { WorkoutList } from "../../components/workout-list";
 import { getFirebaseServices } from "../../config/firebase";
 import { listMuscleLists } from "../../repositories/catalog.repository";
 import { createWorkoutSheet } from "../../repositories/workout-sheet.repository";
 import {
   DifficultyEnum,
-  MuscleGroupEnum,
   type MuscleListCatalog,
 } from "../../schemas/fitness.schemas";
 import { useAuthStore } from "../../stores/useAuthStore";
+import { levelLabel } from "../../utils/catalog";
+import { useCatalogFilters } from "../../hooks/use-catalog-filters";
 
 const SelectionSchema = z.object({
   title: z.string().trim().min(3, "O nome da ficha deve ter ao menos 3 caracteres."),
+  level: DifficultyEnum,
 });
-const GroupFilterSchema = z.union([
-  z.literal("ALL"),
-  MuscleGroupEnum,
-]);
-const LevelFilterSchema = z.union([
-  z.literal("ALL"),
-  DifficultyEnum,
-]);
 type SelectionInput = z.input<typeof SelectionSchema>;
-type GroupFilter = z.infer<typeof GroupFilterSchema>;
-type LevelFilter = z.infer<typeof LevelFilterSchema>;
 
 export function MuscleListCatalogView() {
   const {
@@ -44,25 +44,35 @@ export function MuscleListCatalogView() {
     saveError,
     saveSelectedLists,
     registerTitle,
+    registerLevel,
     titleError,
+    levelError,
     discardSelection,
   } = useMuscleListCatalogPage();
   const [isSelecting, setSelecting] = useState(false);
   const [isNaming, setNaming] = useState(false);
   const [previewingList, setPreviewingList] = useState<MuscleListCatalog | null>(null);
-  const [search, setSearch] = useState("");
-  const [group, setGroup] = useState<GroupFilter>("ALL");
-  const [level, setLevel] = useState<LevelFilter>("ALL");
+  const {
+    filters: { search, selectedGroups, level },
+    toggleGroup,
+    setLevel,
+    setSearch,
+    clearGroups,
+    storageError,
+  } = useCatalogFilters("treino-abc-pro:catalog-filters:muscle-lists");
+  const [view, setView] = useState<CatalogViewMode>("cards");
   const filteredLists = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
     return muscleLists.filter((list) => {
-      const matchesGroup = group === "ALL" || list.muscleGroup === group;
+      const matchesGroup =
+        selectedGroups.length === 0 || selectedGroups.includes(list.muscleGroup);
       const matchesLevel = level === "ALL" || list.level === level;
       const searchableText = [
         list.title,
         list.description,
         list.muscleGroup,
         ...list.muscleTags,
+        ...list.exercises.map((exercise) => exercise.name),
       ]
         .join(" ")
         .toLocaleLowerCase("pt-BR");
@@ -72,7 +82,37 @@ export function MuscleListCatalogView() {
         searchableText.includes(normalizedSearch)
       );
     });
-  }, [group, level, muscleLists, search]);
+  }, [level, muscleLists, search, selectedGroups]);
+
+  const tableRows: CatalogTableRow[] = filteredLists.map((list) => ({
+    id: list.id,
+    name: list.title,
+    tags: list.muscleTags,
+    exerciseCount: list.exercises.length,
+    level: list.level,
+    actions: (
+      <div className="flex items-center justify-end gap-2">
+        {isSelecting && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={!selectedIds.includes(list.id) && selectedIds.length >= 5}
+            onClick={() => toggleSelection(list.id)}
+          >
+            {selectedIds.includes(list.id) ? "Remover" : "Selecionar"}
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => setPreviewingList(list)}
+        >
+          Visualizar
+        </Button>
+      </div>
+    ),
+  }));
 
   if (isLoading) {
     return <p role="status">Carregando listas musculares...</p>;
@@ -129,53 +169,20 @@ export function MuscleListCatalogView() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-end justify-end gap-3">
-        <label className="w-full max-w-[224px] space-y-2 text-sm text-slate-300">
-          <span>Grupo muscular</span>
-          <select
-            value={group}
-            onChange={(event) =>
-              setGroup(GroupFilterSchema.parse(event.currentTarget.value))
-            }
-            className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white"
-          >
-            <option value="ALL">Todos os grupos</option>
-            {MuscleGroupEnum.options.map((muscleGroup) => (
-              <option key={muscleGroup} value={muscleGroup}>
-                {muscleGroup.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="w-full max-w-[224px] space-y-2 text-sm text-slate-300">
-          <span>Nível</span>
-          <select
-            value={level}
-            onChange={(event) =>
-              setLevel(LevelFilterSchema.parse(event.currentTarget.value))
-            }
-            className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white"
-          >
-            <option value="ALL">Todos os níveis</option>
-            <option value="BAIXO">Baixo</option>
-            <option value="MEDIO">Médio</option>
-            <option value="ALTO">Alto</option>
-          </select>
-        </label>
-        <label className="w-full max-w-[224px] space-y-2 text-sm text-slate-300">
-          <span>Buscar listas</span>
-          <span className="relative block">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-              placeholder="Nome ou descrição"
-              className="w-full rounded-lg border border-white/10 bg-slate-950 py-2 pl-9 pr-3 text-white"
-            />
-          </span>
-        </label>
-      </div>
+      <CatalogViewControls
+        selectedGroups={selectedGroups}
+        onToggleGroup={toggleGroup}
+        onClearGroups={clearGroups}
+        level={level}
+        onLevelChange={setLevel}
+        search={search}
+        onSearchChange={setSearch}
+        searchLabel="Buscar listas"
+        searchPlaceholder="Nome ou descrição"
+        view={view}
+        onViewChange={setView}
+        storageError={storageError}
+      />
 
       {error && (
         <p role="alert" className="rounded-xl border border-rose-400/30 p-4 text-rose-200">
@@ -187,8 +194,10 @@ export function MuscleListCatalogView() {
           <p className="rounded-xl border border-dashed border-white/15 p-6 text-sm text-slate-400">
             Nenhuma lista corresponde aos filtros.
           </p>
+        ) : view === "table" ? (
+          <CatalogTable rows={tableRows} />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {filteredLists.map((list) => (
               <MuscleListCard
                 key={list.id}
@@ -214,14 +223,15 @@ export function MuscleListCatalogView() {
         {previewingList && (
           <div className="space-y-4">
             <p className="text-sm text-slate-400">{previewingList.description}</p>
-            <ul className="space-y-2">
-              {previewingList.exercises.map((exercise) => (
-                <li key={exercise.id} className="rounded-xl border border-white/10 p-3 text-sm text-slate-200">
-                  <span className="font-medium text-white">{exercise.name}</span>
-                  <span className="ml-2 text-slate-400">{exercise.sets} séries · {exercise.reps}</span>
-                </li>
-              ))}
-            </ul>
+            <WorkoutList
+              mode="view"
+              list={{
+                id: previewingList.id,
+                title: previewingList.title,
+                muscleTags: previewingList.muscleTags,
+                exercises: previewingList.exercises,
+              }}
+            />
           </div>
         )}
       </Dialog>
@@ -235,6 +245,19 @@ export function MuscleListCatalogView() {
               <span>Nome</span>
               <input autoFocus className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white" placeholder="Ex.: Minha divisão semanal" {...registerTitle} />
               {titleError && <span role="alert" className="block text-rose-300">{titleError}</span>}
+            </label>
+            <label className="block space-y-2 text-sm text-slate-200">
+              <span>Nível da ficha</span>
+              <select
+                className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white"
+                {...registerLevel}
+              >
+                <option value="" disabled>Escolha um nível</option>
+                <option value="BAIXO">Baixo</option>
+                <option value="MEDIO">Médio</option>
+                <option value="ALTO">Alto</option>
+              </select>
+              {levelError && <span role="alert" className="block text-rose-300">{levelError}</span>}
             </label>
             {saveError && <p role="alert" className="text-sm text-rose-300">{saveError}</p>}
             <div className="flex justify-end gap-2">
@@ -264,19 +287,20 @@ function MuscleListCard({
   onPreview: (list: MuscleListCatalog) => void;
 }) {
   return (
-    <article
-      className={`rounded-2xl border bg-white/[0.03] p-5 ${
-        isSelected ? "border-emerald-300/60" : "border-white/10"
-      }`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-emerald-300">
-            {list.muscleGroup.replaceAll("_", " ")} · Nível{" "}
-            {list.level.toLocaleLowerCase("pt-BR")}
-          </p>
-          <h2 className="mt-2 flex items-center gap-2 text-lg font-semibold text-white"><Dumbbell size={17} className="text-emerald-300" />{list.title}</h2>
-        </div>
+    <CatalogCard
+      eyebrow={`Nível ${levelLabel(list.level)}`}
+      icon={<Dumbbell size={17} className="shrink-0 text-emerald-300" />}
+      title={list.title}
+      selected={isSelected}
+      details={
+        <>
+          <p>{list.muscleGroup.replaceAll("_", " ")}</p>
+          <p>{list.description}</p>
+          <p>{list.exercises.length} exercícios</p>
+        </>
+      }
+      actions={
+        <div className="flex flex-wrap justify-end gap-2">
         {isSelecting && (
           <Button
             type="button"
@@ -293,14 +317,19 @@ function MuscleListCard({
             {isSelected ? "Remover" : "Selecionar"}
           </Button>
         )}
-      </div>
-      <p className="mt-3 text-sm text-slate-400">{list.description}</p>
-      <div className="mt-4 flex justify-end border-t border-white/10 pt-3">
-        <Button type="button" variant="secondary" size="sm" icon={<Eye size={14} />} onClick={() => onPreview(list)}>
-          Prévia dos exercícios
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon={<Eye size={14} />}
+          aria-label="Visualizar"
+          onClick={() => onPreview(list)}
+        >
+          Visualizar
         </Button>
-      </div>
-    </article>
+        </div>
+      }
+    />
   );
 }
 
@@ -322,7 +351,7 @@ function useMuscleListCatalogPage() {
     formState: { errors },
   } = useForm<SelectionInput>({
     resolver: zodResolver(SelectionSchema),
-    defaultValues: { title: "" },
+    defaultValues: { title: "", level: undefined },
   });
 
   useEffect(() => {
@@ -368,11 +397,11 @@ function useMuscleListCatalogPage() {
   }, []);
   const discardSelection = useCallback(() => {
     setSelectedIds([]);
-    reset({ title: "" });
+    reset({ title: "", level: undefined });
     setSaveError("");
   }, [reset]);
 
-  const saveSelectedLists = handleSubmit(async ({ title }) => {
+  const saveSelectedLists = handleSubmit(async ({ title, level }) => {
     if (savingRef.current) return;
     if (!user) {
       setSaveError("Sua sessão expirou. Entre novamente para criar a ficha.");
@@ -403,6 +432,7 @@ function useMuscleListCatalogPage() {
       await createWorkoutSheet(getFirebaseServices().db, {
         userId: user.uid,
         title,
+        level,
         lists: selectedLists,
         createdAt: now,
         updatedAt: now,
@@ -410,7 +440,7 @@ function useMuscleListCatalogPage() {
       toast.success("Ficha criada", {
         description: `${selectedLists.length} listas musculares foram adicionadas.`,
       });
-      reset({ title: "" });
+      reset({ title: "", level: undefined });
       setSelectedIds([]);
       setSaveError("");
       navigate("/fichas");
@@ -437,6 +467,8 @@ function useMuscleListCatalogPage() {
     saveError,
     saveSelectedLists,
     registerTitle: register("title"),
+    registerLevel: register("level"),
     titleError: errors.title?.message,
+    levelError: errors.level?.message,
   };
 }

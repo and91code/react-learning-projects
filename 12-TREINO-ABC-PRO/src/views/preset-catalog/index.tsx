@@ -1,32 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Dumbbell, Eye, ListFilter, Search } from "lucide-react";
+import { Dumbbell, Eye } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { z } from "zod";
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
 import { PageEyebrow } from "../../components/ui/page-eyebrow";
+import {
+  CatalogCard,
+  CatalogTable,
+  CatalogViewControls,
+  type CatalogTableRow,
+  type CatalogViewMode,
+} from "../../components/catalog-presentation";
+import { WorkoutList } from "../../components/workout-list";
 import { getFirebaseServices } from "../../config/firebase";
 import { listPresetSheets } from "../../repositories/catalog.repository";
 import { getActiveWorkout } from "../../repositories/active-workout.repository";
 import {
-  DifficultyEnum,
-  MuscleGroupEnum,
   type PresetSheet,
 } from "../../schemas/fitness.schemas";
 import { activatePresetSheet } from "../../services/workout.service";
 import { useAuthStore } from "../../stores/useAuthStore";
-
-const LevelFilterSchema = z.union([z.literal("ALL"), DifficultyEnum]);
-type LevelFilter = z.infer<typeof LevelFilterSchema>;
+import { levelLabel } from "../../utils/catalog";
+import { useCatalogFilters } from "../../hooks/use-catalog-filters";
 
 export function PresetCatalogView() {
   const { presets, isLoading, error, activatingPresetId, activatePreset } =
     usePresetCatalogPage();
-  const [search, setSearch] = useState("");
-  const [level, setLevel] = useState<LevelFilter>("ALL");
-  const [selectedGroups, setSelectedGroups] = useState<(typeof MuscleGroupEnum.options)[number][]>([]);
+  const {
+    filters: { search, level, selectedGroups },
+    toggleGroup,
+    setLevel,
+    setSearch,
+    clearGroups,
+    storageError,
+  } = useCatalogFilters("treino-abc-pro:catalog-filters:preset-sheets");
+  const [view, setView] = useState<CatalogViewMode>("cards");
   const [viewingPreset, setViewingPreset] = useState<PresetSheet | null>(null);
-  const [previewingLists, setPreviewingLists] = useState<PresetSheet | null>(null);
   const filteredPresets = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
     return presets.filter((preset) => {
@@ -38,12 +47,38 @@ export function PresetCatalogView() {
         preset.title,
         preset.description,
         ...preset.muscleTags,
+        ...preset.lists.map((list) => list.title),
+        ...preset.lists.flatMap((list) =>
+          list.exercises.map((exercise) => exercise.name),
+        ),
       ]
         .join(" ")
         .toLocaleLowerCase("pt-BR");
       return matchesLevel && matchesGroups && searchText.includes(normalizedSearch);
     });
   }, [level, presets, search, selectedGroups]);
+
+  const tableRows: CatalogTableRow[] = filteredPresets.map((preset) => ({
+    id: preset.id,
+    name: preset.title,
+    tags: preset.muscleTags,
+    exerciseCount: preset.lists.reduce(
+      (count, list) => count + list.exercises.length,
+      0,
+    ),
+    level: preset.level,
+    actions: (
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        aria-label={`Visualizar ${preset.title}`}
+        onClick={() => setViewingPreset(preset)}
+      >
+        Visualizar
+      </Button>
+    ),
+  }));
 
   if (isLoading) {
     return <p role="status">Carregando fichas prontas...</p>;
@@ -66,54 +101,20 @@ export function PresetCatalogView() {
         </Link>
       </header>
 
-      <div className="flex flex-wrap items-end justify-end gap-3">
-        <label className="w-full max-w-[224px] space-y-2 text-sm text-slate-300">
-          <span>Grupos musculares</span>
-          <details className="relative">
-            <summary className="cursor-pointer rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white">
-              {selectedGroups.length ? `${selectedGroups.length} selecionados` : "Todos os grupos"}
-            </summary>
-            <div className="absolute right-0 z-10 mt-1 max-h-60 w-56 overflow-y-auto rounded-lg border border-white/10 bg-slate-900 p-3 shadow-xl">
-              {MuscleGroupEnum.options.map((group) => (
-                <label key={group} className="flex items-center gap-2 py-1 text-xs text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={selectedGroups.includes(group)}
-                    onChange={() => setSelectedGroups((current) =>
-                      current.includes(group)
-                        ? current.filter((item) => item !== group)
-                        : [...current, group],
-                    )}
-                  />
-                  {group.replaceAll("_", " ")}
-                </label>
-              ))}
-            </div>
-          </details>
-        </label>
-        <label className="w-full max-w-[224px] space-y-2 text-sm text-slate-300">
-          <span>Filtrar por nível</span>
-          <select
-            value={level}
-            onChange={(event) =>
-              setLevel(LevelFilterSchema.parse(event.currentTarget.value))
-            }
-            className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-white"
-          >
-            <option value="ALL">Todos os níveis</option>
-            <option value="BAIXO">Baixo</option>
-            <option value="MEDIO">Médio</option>
-            <option value="ALTO">Alto</option>
-          </select>
-        </label>
-        <label className="w-full max-w-[224px] space-y-2 text-sm text-slate-300">
-          <span>Buscar fichas</span>
-          <span className="relative block">
-            <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input type="search" value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Nome ou grupo muscular" className="w-full rounded-lg border border-white/10 bg-slate-950 py-2 pl-9 pr-3 text-white" />
-          </span>
-        </label>
-      </div>
+      <CatalogViewControls
+        selectedGroups={selectedGroups}
+        onToggleGroup={toggleGroup}
+        onClearGroups={clearGroups}
+        level={level}
+        onLevelChange={setLevel}
+        search={search}
+        onSearchChange={setSearch}
+        searchLabel="Buscar fichas"
+        searchPlaceholder="Nome, descrição ou grupo"
+        view={view}
+        onViewChange={setView}
+        storageError={storageError}
+      />
 
       {error && (
         <p role="alert" className="rounded-xl border border-rose-400/30 p-4 text-rose-200">
@@ -125,16 +126,15 @@ export function PresetCatalogView() {
         <p className="rounded-xl border border-dashed border-white/15 p-6 text-sm text-slate-400">
           Nenhuma ficha corresponde aos filtros.
         </p>
+      ) : view === "table" ? (
+        <CatalogTable rows={tableRows} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           {filteredPresets.map((preset) => (
             <PresetDetails
               key={preset.id}
               preset={preset}
-              isActivating={activatingPresetId === preset.id}
-              onActivate={() => void activatePreset(preset)}
               onView={() => setViewingPreset(preset)}
-              onPreview={() => setPreviewingLists(preset)}
             />
           ))}
         </div>
@@ -146,26 +146,11 @@ export function PresetCatalogView() {
         icon={<Dumbbell className="text-emerald-300" />}
       >
         {viewingPreset && (
-          <PresetContent preset={viewingPreset} />
-        )}
-      </Dialog>
-      <Dialog
-        open={Boolean(previewingLists)}
-        onClose={() => setPreviewingLists(null)}
-        title={`Prévia das listas: ${previewingLists?.title ?? ""}`}
-        icon={<ListFilter className="text-emerald-300" />}
-      >
-        {previewingLists && (
-          <div className="space-y-4">
-            {previewingLists.lists.map((list) => (
-              <section key={list.id} className="rounded-xl border border-white/10 p-4">
-                <h3 className="flex items-center gap-2 font-semibold text-white"><Dumbbell size={16} className="text-emerald-300" />{list.title}</h3>
-                <ul className="mt-2 space-y-1 text-sm text-slate-300">
-                  {list.exercises.map((exercise) => <li key={exercise.id}>{exercise.name} · {exercise.sets} séries · {exercise.reps}</li>)}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <PresetContent
+            preset={viewingPreset}
+            isActivating={activatingPresetId === viewingPreset.id}
+            onActivate={() => void activatePreset(viewingPreset)}
+          />
         )}
       </Dialog>
     </section>
@@ -174,86 +159,54 @@ export function PresetCatalogView() {
 
 function PresetDetails({
   preset,
+  onView,
+}: {
+  preset: PresetSheet;
+  onView: () => void;
+}) {
+  return (
+    <CatalogCard
+      eyebrow={`Nível ${levelLabel(preset.level)}`}
+      icon={<Dumbbell size={18} className="shrink-0 text-emerald-300" />}
+      title={preset.title}
+      details={
+        <>
+          {preset.description && <p>{preset.description}</p>}
+          <p>
+            {preset.lists.reduce(
+              (count, list) => count + list.exercises.length,
+              0,
+            )}{" "}
+            exercícios
+          </p>
+        </>
+      }
+      actions={
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon={<Eye size={14} />}
+          aria-label={`Visualizar ${preset.title}`}
+          title="Visualizar"
+          onClick={onView}
+        >
+          Visualizar
+        </Button>
+      }
+    />
+  );
+}
+
+function PresetContent({
+  preset,
   isActivating,
   onActivate,
-  onView,
-  onPreview,
 }: {
   preset: PresetSheet;
   isActivating: boolean;
   onActivate: () => void;
-  onView: () => void;
-  onPreview: () => void;
 }) {
-  return (
-    <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-emerald-300">
-            Nível {preset.level.toLocaleLowerCase("pt-BR")}
-          </p>
-          <h2 className="mt-2 flex items-center gap-2 text-xl font-semibold text-white">
-            <Dumbbell size={18} className="shrink-0 text-emerald-300" />
-            {preset.title}
-          </h2>
-        </div>
-      </div>
-      {preset.description && (
-        <p className="mt-3 text-sm text-slate-400">{preset.description}</p>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {preset.muscleTags.map((tag) => (
-          <span
-            key={tag}
-            className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-slate-300"
-          >
-            {tag.replaceAll("_", " ")}
-          </span>
-        ))}
-      </div>
-      <footer className="mt-auto flex justify-end gap-2 pt-5">
-        <Button
-          type="button"
-          size="sm"
-          className="[&>span]:!hidden"
-          disabled={isActivating}
-          icon={<Check size={15} />}
-          aria-label={isActivating ? "Ativando ficha" : "Iniciar ficha"}
-          title={isActivating ? "Ativando ficha" : "Iniciar ficha"}
-          onClick={onActivate}
-        >
-          {isActivating ? "Ativando..." : "Iniciar ficha"}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="[&>span]:!hidden"
-          icon={<Eye size={14} />}
-          aria-label="Visualizar ficha"
-          title="Visualizar ficha"
-          onClick={onView}
-        >
-          Visualizar ficha
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="[&>span]:!hidden"
-          icon={<ListFilter size={14} />}
-          aria-label="Prévia das listas"
-          title="Prévia das listas"
-          onClick={onPreview}
-        >
-          Prévia das listas
-        </Button>
-      </footer>
-    </article>
-  );
-}
-
-function PresetContent({ preset }: { preset: PresetSheet }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-300">{preset.description}</p>
@@ -261,13 +214,19 @@ function PresetContent({ preset }: { preset: PresetSheet }) {
         {preset.muscleTags.map((tag) => <span key={tag} className="rounded-full bg-white/[0.06] px-3 py-1 text-xs text-slate-300">{tag.replaceAll("_", " ")}</span>)}
       </div>
       {preset.lists.map((list) => (
-        <section key={list.id} className="rounded-xl border border-white/10 p-4">
-          <h3 className="flex items-center gap-2 font-semibold text-white"><Dumbbell size={16} className="text-emerald-300" />{list.title}</h3>
-          <ul className="mt-2 space-y-1 text-sm text-slate-300">
-            {list.exercises.map((exercise) => <li key={exercise.id}>{exercise.name} · {exercise.sets} séries · {exercise.reps}</li>)}
-          </ul>
-        </section>
+        <WorkoutList key={list.id} mode="view" list={list} />
       ))}
+      <div className="flex justify-end border-t border-white/10 pt-4">
+        <Button
+          type="button"
+          disabled={isActivating}
+          icon={<Dumbbell size={15} />}
+          aria-label={isActivating ? "Ativando ficha" : "Usar ficha"}
+          onClick={onActivate}
+        >
+          {isActivating ? "Ativando..." : "Usar ficha"}
+        </Button>
+      </div>
     </div>
   );
 }

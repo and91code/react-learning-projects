@@ -22,8 +22,10 @@ import {
   type Firestore,
   getDoc,
   getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from "firebase/firestore";
 import {
   completeActiveWorkoutList,
@@ -39,6 +41,7 @@ import type {
   ActivityLog,
   ActiveWorkout,
 } from "./schemas/fitness.schemas";
+import { ActiveWorkoutSchema } from "./schemas/fitness.schemas";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -107,6 +110,51 @@ describeWithEmulator("Firestore security rules", () => {
       updateDoc(doc(otherUser, "workout_sheets/sheet-1"), { title: "Changed" }),
     );
     await assertFails(deleteDoc(doc(otherUser, "workout_sheets/sheet-1")));
+  });
+
+  it("restricts personal exercises to their owner and validates document identity", async () => {
+    const owner = testEnvironment.authenticatedContext("user-1").firestore();
+    const otherUser = testEnvironment.authenticatedContext("user-2").firestore();
+    const exercise = doc(owner, "user_exercises/exercise-1");
+    const exerciseData = {
+      id: "exercise-1",
+      userId: "user-1",
+      name: "Exercise",
+    };
+
+    await assertSucceeds(setDoc(exercise, exerciseData));
+    await assertSucceeds(getDoc(exercise));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(owner, "user_exercises"),
+          where("userId", "==", "user-1"),
+        ),
+      ),
+    );
+    await assertFails(getDoc(doc(otherUser, "user_exercises/exercise-1")));
+    await assertFails(
+      getDocs(
+        query(
+          collection(otherUser, "user_exercises"),
+          where("userId", "==", "user-1"),
+        ),
+      ),
+    );
+    await assertFails(
+      setDoc(doc(otherUser, "user_exercises/exercise-2"), {
+        ...exerciseData,
+        id: "exercise-2",
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(otherUser, "user_exercises/exercise-1"), { name: "Changed" }),
+    );
+    await assertFails(deleteDoc(doc(otherUser, "user_exercises/exercise-1")));
+    await assertFails(
+      setDoc(doc(owner, "user_exercises/wrong-id"), exerciseData),
+    );
+    await assertSucceeds(deleteDoc(exercise));
   });
 
   it("scopes the single active workout document to its user ID", async () => {
@@ -233,7 +281,9 @@ describeWithEmulator("Firestore security rules", () => {
 
     await saveActiveWorkout(userDb, workout);
 
-    await expect(getActiveWorkout(userDb, "user-1")).resolves.toEqual(workout);
+    await expect(getActiveWorkout(userDb, "user-1")).resolves.toEqual(
+      ActiveWorkoutSchema.parse(workout),
+    );
   });
 
   it("records activities atomically and reads ordered logs with their daily check-in", async () => {

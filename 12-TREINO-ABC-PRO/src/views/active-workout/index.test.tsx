@@ -112,21 +112,68 @@ describe("ActiveWorkoutView", () => {
     expect(screen.getByText("1/1 concluídos")).toBeInTheDocument();
   });
 
-  it("uses a flex layout with stacked fields on mobile and side-by-side fields on desktop", async () => {
+  it("links to the editable source sheet without changing the active snapshot", async () => {
     renderView();
 
-    const checkbox = await screen.findByRole("checkbox", {
-      name: "Marcar Supino Reto como concluído",
-    });
-    const card = checkbox.closest("article");
-    expect(card).not.toBeNull();
-    const content = card?.children[0];
-    expect(content).toHaveClass("flex", "flex-col");
-    expect(content?.children[0]).toHaveClass("flex", "flex-wrap");
-    expect(content?.children[1]).toHaveClass("flex", "flex-col", "lg:flex-row");
+    expect(
+      await screen.findByRole("link", { name: "Consultar ficha" }),
+    ).toHaveAttribute("href", "/fichas/sheet-1/editar");
   });
 
-  it("groups exercises by muscle group and marks a group complete when all are checked", async () => {
+  it("does not offer the custom-sheet editor for a preset snapshot", async () => {
+    mocks.getActiveWorkout.mockResolvedValueOnce({
+      ...activeWorkout,
+      sourceType: "PRESET_SHEET",
+    });
+
+    renderView();
+
+    await screen.findByRole("heading", { name: /Ficha: Push Plan/ });
+    expect(
+      screen.queryByRole("link", { name: "Consultar ficha" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows other lists in read-only mode below the active list", async () => {
+    const secondList = {
+      ...activeWorkout.lists[0],
+      id: "list-b",
+      title: "Treino B",
+      exercises: [
+        {
+          ...activeWorkout.lists[0].exercises[0],
+          id: "exercise-b",
+          name: "Remada",
+          muscleGroup: "COSTAS" as const,
+        },
+      ],
+    };
+    mocks.getActiveWorkout.mockResolvedValueOnce({
+      ...activeWorkout,
+      lists: [activeWorkout.lists[0], secondList],
+    });
+
+    renderView();
+
+    expect(await screen.findByText("Em andamento")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Outras listas da ficha" })).toBeInTheDocument();
+    expect(screen.getByText("Remada")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: "Marcar Remada como concluído" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("uses a responsive two-column field grid with the required reading order", async () => {
+    renderView();
+
+    const sets = await screen.findByLabelText("Séries");
+    const grid = sets.parentElement?.parentElement;
+    expect(grid).toHaveClass("grid-cols-2", "lg:grid-cols-3");
+    expect(screen.getByLabelText("Carga (kg)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Repetições")).toBeInTheDocument();
+  });
+
+  it("counts completed exercises, collapses the finished list, and allows it to reopen", async () => {
     mocks.getActiveWorkout.mockResolvedValueOnce({
       ...activeWorkout,
       lists: [
@@ -144,11 +191,11 @@ describe("ActiveWorkoutView", () => {
             },
             {
               id: "exercise-3",
-              name: "Remada Baixa",
-              muscleGroup: "COSTAS",
+              name: "Crucifixo",
+              muscleGroup: "PEITO",
               sets: 3,
               reps: "10-12",
-              weightKg: 35,
+              weightKg: 20,
             },
           ],
         },
@@ -157,11 +204,10 @@ describe("ActiveWorkoutView", () => {
 
     renderView();
 
-    const chestGroup = await screen.findByText("PEITO");
-    const backGroup = screen.getByText("COSTAS");
-    expect(chestGroup.closest("summary")).toBeInTheDocument();
-    expect(backGroup.closest("summary")).toBeInTheDocument();
-    expect(screen.getByText("0/2 concluídos")).toBeInTheDocument();
+    await screen.findByRole("checkbox", {
+      name: "Marcar Supino Reto como concluído",
+    });
+    expect(screen.getByText("0/3 concluídos")).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("checkbox", {
@@ -176,9 +222,24 @@ describe("ActiveWorkoutView", () => {
         name: "Marcar Supino Inclinado como concluído",
       }),
     );
+    await waitFor(() => expect(screen.getByText("2/3 concluídos")).toBeInTheDocument());
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Marcar Crucifixo como concluído",
+      }),
+    );
 
-    expect(await screen.findByText("Todos concluídos")).toBeInTheDocument();
-    expect(backGroup.closest("summary")).toHaveTextContent("0/1 concluídos");
+    expect(await screen.findByText("3/3 concluídos")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Expandir lista Peito e ombros" }),
+    ).toBeInTheDocument();
+    expect(mocks.completeWorkoutSession).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Expandir lista Peito e ombros" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Expandir detalhes de Supino Reto" }),
+    ).toBeInTheDocument();
   });
 
   it("saves exercise completion remotely and only then confirms it", async () => {
@@ -262,7 +323,7 @@ describe("ActiveWorkoutView", () => {
     renderView();
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Concluir Treino" }),
+      await screen.findByRole("button", { name: "Concluir lista" }),
     );
 
     await waitFor(() => {

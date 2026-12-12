@@ -55,32 +55,65 @@ describe("FirebasePageLayout", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    for (const navigation of [desktopNavigation, mobileNavigation]) {
-      expect(within(navigation).getByRole("link", { name: "Início" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-      expect(within(navigation).getByRole("link", { name: "Minhas fichas" })).toHaveAttribute(
-        "href",
-        "/fichas",
-      );
-      expect(within(navigation).getByRole("link", { name: "Fichas prontas" })).toHaveAttribute(
-        "href",
-        "/fichas-prontas",
-      );
-      expect(within(navigation).getByRole("link", { name: "Listas musculares" })).toHaveAttribute(
-        "href",
-        "/listas-musculares",
-      );
-      expect(within(navigation).getByRole("link", { name: "Treino ativo" })).toHaveAttribute(
-        "href",
-        "/treino-ativo",
-      );
-    }
+    expect(within(desktopNavigation).getByRole("link", { name: "Início" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(desktopNavigation).getByRole("link", { name: "Minhas fichas" })).toHaveAttribute(
+      "href",
+      "/fichas",
+    );
+    expect(within(desktopNavigation).getByRole("link", { name: "Fichas prontas" })).toHaveAttribute(
+      "href",
+      "/fichas-prontas",
+    );
+    expect(within(desktopNavigation).getByRole("link", { name: "Listas musculares" })).toHaveAttribute(
+      "href",
+      "/listas-musculares",
+    );
+    expect(within(desktopNavigation).getByRole("link", { name: "Exercícios" })).toHaveAttribute(
+      "href",
+      "/exercicios",
+    );
+    expect(within(desktopNavigation).getByRole("link", { name: "Treino ativo" })).toHaveAttribute(
+      "href",
+      "/treino-ativo",
+    );
 
     expect(
       within(mobileNavigation).getByRole("link", { name: "Início" }),
     ).toHaveClass("min-h-12", "min-w-12");
+    expect(
+      within(mobileNavigation).getByRole("link", { name: "Treino ativo" }),
+    ).toHaveAttribute("href", "/treino-ativo");
+    expect(
+      within(mobileNavigation).getByRole("link", { name: "Minhas fichas" }),
+    ).toHaveAttribute("href", "/fichas");
+    expect(
+      within(mobileNavigation).getByRole("button", { name: "Mais destinos" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(
+      within(mobileNavigation).queryByRole("link", { name: "Fichas prontas" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(mobileNavigation).getByRole("button", { name: "Mais destinos" }),
+    );
+    expect(
+      within(mobileNavigation).getByRole("link", { name: "Fichas prontas" }),
+    ).toHaveAttribute("href", "/fichas-prontas");
+    expect(
+      within(mobileNavigation).getByRole("link", { name: "Listas musculares" }),
+    ).toHaveAttribute("href", "/listas-musculares");
+    expect(
+      within(mobileNavigation).getByRole("link", { name: "Exercícios" }),
+    ).toHaveAttribute("href", "/exercicios");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(
+      within(mobileNavigation).queryByRole("link", { name: "Fichas prontas" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(mobileNavigation).getByRole("button", { name: "Mais destinos" }),
+    ).toHaveFocus();
     expect(screen.queryByRole("link", { name: "Registrar atividade" })).not.toBeInTheDocument();
   });
 

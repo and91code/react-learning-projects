@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   ActiveWorkoutSchema,
   ExerciseSchema,
+  NewWorkoutSheetSchema,
+  PersonalExerciseSchema,
   QuickActivityFormSchema,
   WorkoutListSchema,
   WorkoutSheetSchema,
@@ -24,19 +26,66 @@ const workoutList = {
 };
 
 describe("fitness schemas", () => {
-  it("applies the default external load and rejects a negative load", () => {
-    expect(
-      ExerciseSchema.parse({
-        id: "bodyweight",
-        name: "Pull-up",
-        muscleGroup: "COSTAS",
-        sets: 3,
-        reps: "8-10",
-      }).weightKg,
-    ).toBe(0);
+  it("normalizes legacy exercise prescriptions and rejects a negative load", () => {
+    const legacyExercise = ExerciseSchema.parse({
+      id: "bodyweight",
+      name: "Pull-up",
+      muscleGroup: "COSTAS",
+      sets: 3,
+      reps: "8-10",
+      weightKg: 0,
+      defaultSets: 5,
+      defaultReps: "10-12",
+      suggestedWeightKg: 15,
+    });
+    expect(legacyExercise.weightKg).toBe(0);
+    expect(legacyExercise.primaryMuscleTag).toBe("COSTAS");
+    expect(legacyExercise.secondaryMuscleTags).toEqual([]);
+    expect(legacyExercise.sets).toBe(3);
+    expect(legacyExercise.reps).toBe("8-10");
+    expect("defaultSets" in legacyExercise).toBe(false);
+    expect("suggestedWeightKg" in legacyExercise).toBe(false);
+    expect(legacyExercise.difficulty).toBeUndefined();
+    expect(legacyExercise.mechanicType).toBeUndefined();
     expect(
       ExerciseSchema.safeParse({ ...exercise, weightKg: -1 }).success,
     ).toBe(false);
+  });
+
+  it("uses legacy default values only when canonical prescription fields are missing", () => {
+    const legacyExercise = ExerciseSchema.parse({
+      id: "legacy-exercise",
+      name: "Remada",
+      muscleGroup: "COSTAS",
+      defaultSets: 4,
+      defaultReps: "8-12",
+      suggestedWeightKg: 25,
+    });
+
+    expect(legacyExercise).toMatchObject({
+      sets: 4,
+      reps: "8-12",
+      weightKg: 25,
+    });
+    expect("defaultReps" in legacyExercise).toBe(false);
+  });
+
+  it("keeps ownership on personal exercise records, not embedded exercise snapshots", () => {
+    const personalExercise = PersonalExerciseSchema.parse({
+      ...exercise,
+      primaryMuscleTag: "PEITO",
+      secondaryMuscleTags: ["TRICEPS"],
+      equipment: "Barra",
+      defaultRestSeconds: 90,
+      instructions: "",
+      userId: "user-1",
+    });
+    const embeddedExercise = ExerciseSchema.parse(personalExercise);
+
+    expect(personalExercise.userId).toBe("user-1");
+    expect("userId" in embeddedExercise).toBe(false);
+    embeddedExercise.secondaryMuscleTags?.push("OMBROS");
+    expect(personalExercise.secondaryMuscleTags).toEqual(["TRICEPS"]);
   });
 
   it("enforces the list exercise and sheet list limits", () => {
@@ -72,6 +121,11 @@ describe("fitness schemas", () => {
     };
 
     expect(WorkoutSheetSchema.safeParse(sheet).success).toBe(true);
+    expect(WorkoutSheetSchema.parse(sheet).level).toBeUndefined();
+    expect(
+      NewWorkoutSheetSchema.safeParse({ ...sheet, level: "MEDIO" }).success,
+    ).toBe(true);
+    expect(NewWorkoutSheetSchema.safeParse(sheet).success).toBe(false);
     expect(
       WorkoutSheetSchema.safeParse({
         ...sheet,

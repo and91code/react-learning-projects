@@ -1,12 +1,11 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Dumbbell, ListChecks, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "../../components/ui/button";
 import { PageEyebrow } from "../../components/ui/page-eyebrow";
+import { WorkoutList as WorkoutListComponent } from "../../components/workout-list";
 import { getFirebaseServices } from "../../config/firebase";
 import {
   deleteActiveWorkout,
@@ -16,15 +15,13 @@ import {
 import {
   ExerciseExecutionOverrideSchema,
   type ActiveWorkout,
-  type ExerciseExecutionOverride,
   type ListExecutionProgress,
-  type WorkoutList,
+  type WorkoutList as WorkoutListData,
 } from "../../schemas/fitness.schemas";
 import { completeWorkoutSession } from "../../services/activity.service";
 import { useAuthStore } from "../../stores/useAuthStore";
 
 type OverrideInput = z.input<typeof ExerciseExecutionOverrideSchema>;
-const repetitionOptions = ["6", "8", "10", "12"] as const;
 
 export function ActiveWorkoutView() {
   const {
@@ -84,17 +81,10 @@ export function ActiveWorkoutView() {
   const completedExerciseIds = new Set(
     listProgress?.completedExerciseIds ?? [],
   );
-  const completedCount = currentList.exercises.filter((exercise) =>
-    completedExerciseIds.has(exercise.id),
-  ).length;
-  const exercisesByMuscleGroup = currentList.exercises.reduce<
-    Map<string, typeof currentList.exercises>
-  >((groups, exercise) => {
-    const group = groups.get(exercise.muscleGroup) ?? [];
-    group.push(exercise);
-    groups.set(exercise.muscleGroup, group);
-    return groups;
-  }, new Map());
+  const remainingLists = [
+    ...workout.lists.slice(workout.currentListIndex + 1),
+    ...workout.lists.slice(0, workout.currentListIndex),
+  ];
 
   return (
     <section className="space-y-6">
@@ -102,12 +92,20 @@ export function ActiveWorkoutView() {
         <PageEyebrow>TREINO EM ANDAMENTO</PageEyebrow>
         <h1 className="flex items-center gap-3 text-3xl font-bold text-white">
           <Dumbbell className="text-emerald-300" />
-          {workout.title}
+          Ficha: {workout.title}
         </h1>
         <p className="text-sm text-slate-400">
           As alterações são confirmadas pelo Firestore. É necessária uma conexão
           com a internet para continuar.
         </p>
+        {workout.sourceType === "CUSTOM_SHEET" && workout.sourceId && (
+          <Link
+            className="inline-flex text-sm font-medium text-emerald-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            to={`/fichas/${encodeURIComponent(workout.sourceId)}/editar`}
+          >
+            Consultar ficha
+          </Link>
+        )}
       </header>
 
       {error && (
@@ -118,7 +116,10 @@ export function ActiveWorkoutView() {
           {error}
         </p>
       )}
-      <nav className="flex flex-wrap gap-2" aria-label="Listas do treino ativo">
+      <nav
+        className="flex flex-wrap gap-2 hidden"
+        aria-label="Listas do treino ativo"
+      >
         {workout.lists.map((list, index) => (
           <Button
             type="button"
@@ -140,75 +141,31 @@ export function ActiveWorkoutView() {
 
       <hr className="border-white/10" />
 
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold text-white">
-          <ListChecks className="text-emerald-300" />
-          {currentList.title}
-        </h2>
-        <span className="text-sm text-slate-400">
-          {completedCount}/{currentList.exercises.length} concluídos
-        </span>
-      </div>
-
-      <div className="space-y-3">
-        {[...exercisesByMuscleGroup].map(([muscleGroup, exercises]) => {
-          const groupCompletedCount = exercises.filter((exercise) =>
-            completedExerciseIds.has(exercise.id),
-          ).length;
-          const isGroupComplete = groupCompletedCount === exercises.length;
-
-          return (
-            <details
-              key={muscleGroup}
-              open
-              className="rounded-2xl border border-white/10 bg-white/[0.02]"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-                <span className="flex items-center gap-2">
-                  <ListChecks
-                    size={16}
-                    className="text-emerald-300"
-                    aria-hidden="true"
-                  />
-                  {muscleGroup.replaceAll("_", " ")}
-                </span>
-                {isGroupComplete ? (
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
-                    <Check size={15} aria-hidden="true" />
-                    Todos concluídos
-                  </span>
-                ) : (
-                  <span className="text-xs font-normal text-slate-400">
-                    {groupCompletedCount}/{exercises.length} concluídos
-                  </span>
-                )}
-              </summary>
-              <div className="space-y-3 px-3 pb-3">
-                {exercises.map((exercise) => (
-                  <ExerciseExecutionRow
-                    key={exercise.id}
-                    exercise={exercise}
-                    isCompleted={completedExerciseIds.has(exercise.id)}
-                    override={listProgress?.sessionOverrides[exercise.id]}
-                    isSaving={isSaving}
-                    onToggle={(completed) =>
-                      toggleExercise(currentList, exercise.id, completed)
-                    }
-                    onSave={(values) =>
-                      saveExerciseOverride(currentList, exercise.id, values)
-                    }
-                  />
-                ))}
-              </div>
-            </details>
-          );
-        })}
-        {currentList.exercises.length === 0 && (
-          <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-400">
-            Esta lista não possui exercícios.
-          </p>
-        )}
-      </div>
+      <section
+        className="space-y-3 rounded-2xl border border-emerald-300/30 p-3 sm:p-4"
+        aria-label={`Lista ativa: ${currentList.title}`}
+      >
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-emerald-300">
+          <span
+            className="size-2 rounded-full bg-emerald-300"
+            aria-hidden="true"
+          />
+          Em andamento
+        </p>
+        <WorkoutListComponent
+          mode="training"
+          list={currentList}
+          completedExerciseIds={[...completedExerciseIds]}
+          executionOverrides={listProgress?.sessionOverrides ?? {}}
+          isSaving={isSaving}
+          onExerciseCompletionChange={(exerciseId, completed) =>
+            toggleExercise(currentList, exerciseId, completed)
+          }
+          onExecutionOverrideChange={(exerciseId, values) =>
+            saveExerciseOverride(currentList, exerciseId, values)
+          }
+        />
+      </section>
 
       <div className="flex justify-end gap-2">
         <Button
@@ -226,129 +183,28 @@ export function ActiveWorkoutView() {
           disabled={isSaving}
           onClick={() => void completeCurrentList()}
         >
-          {isSaving ? "Salvando..." : "Concluir Treino"}
+          {isSaving ? "Salvando..." : "          Concluir lista"}
         </Button>
       </div>
-    </section>
-  );
-}
 
-function ExerciseExecutionRow({
-  exercise,
-  isCompleted,
-  override,
-  isSaving,
-  onToggle,
-  onSave,
-}: {
-  exercise: WorkoutList["exercises"][number];
-  isCompleted: boolean;
-  override: ExerciseExecutionOverride | undefined;
-  isSaving: boolean;
-  onToggle: (completed: boolean) => Promise<boolean>;
-  onSave: (values: OverrideInput) => Promise<boolean>;
-}) {
-  const [checked, setChecked] = useState(isCompleted);
-  const initialWeight = override?.weightKg ?? exercise.weightKg;
-  const storedReps = override?.reps ?? exercise.reps;
-  const initialReps =
-    repetitionOptions.find((reps) => reps === storedReps) ?? "10";
-  const initialValues: OverrideInput = {
-    weightKg: initialWeight,
-    reps: initialReps,
-  };
-  const { register, handleSubmit, reset, formState } = useForm<OverrideInput>({
-    resolver: zodResolver(ExerciseExecutionOverrideSchema),
-    defaultValues: initialValues,
-  });
+      <hr className="border-white/10" />
 
-  useEffect(() => {
-    setChecked(isCompleted);
-    reset({ weightKg: initialWeight, reps: initialReps });
-  }, [initialReps, initialWeight, isCompleted, reset]);
-
-  const handleToggle = async (completed: boolean) => {
-    setChecked(completed);
-    if (!(await onToggle(completed))) setChecked(isCompleted);
-  };
-
-  const submitOverride = handleSubmit(async (values) => {
-    if (values.weightKg === initialWeight && values.reps === initialReps)
-      return;
-    if (!(await onSave(values))) reset(initialValues);
-  });
-  const weightField = register("weightKg", { valueAsNumber: true });
-  const repsField = register("reps");
-
-  return (
-    <article
-      className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
-      onBlurCapture={(event) => {
-        const nextFocused = event.relatedTarget;
-        if (
-          nextFocused instanceof Node &&
-          event.currentTarget.contains(nextFocused)
-        )
-          return;
-        void submitOverride();
-      }}
-    >
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <input
-            id={`complete-${exercise.id}`}
-            className="size-4 shrink-0 accent-emerald-400"
-            type="checkbox"
-            checked={checked}
-            disabled={isSaving}
-            onChange={(event) => void handleToggle(event.target.checked)}
-            aria-label={`Marcar ${exercise.name} como concluído`}
-          />
-          <label
-            htmlFor={`complete-${exercise.id}`}
-            className="min-w-0 flex-1 cursor-pointer font-semibold text-white"
-          >
-            {exercise.name}
-          </label>
-          <div className="basis-full text-xs text-slate-500 lg:basis-auto lg:text-right">
-            {exercise.muscleGroup.replaceAll("_", " ")} · {exercise.sets} séries
-            planejadas
-          </div>
-        </div>
-        <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
-          <label className="w-full space-y-1 text-xs text-slate-400 lg:max-w-[220px]">
-            <span className="block">Carga (kg)</span>
-            <input
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-              type="number"
-              min={0}
-              step={0.5}
-              disabled={isSaving}
-              {...weightField}
+      {remainingLists.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-white">
+            Outras listas da ficha
+          </h2>
+          {remainingLists.map((list) => (
+            <WorkoutListComponent
+              key={list.id}
+              mode="view"
+              list={list}
+              initiallyExpanded={false}
             />
-          </label>
-          <label className="w-full space-y-1 text-xs text-slate-400 lg:max-w-[220px]">
-            <span className="block">Repetições</span>
-            <select
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-              disabled={isSaving}
-              {...repsField}
-            >
-              {repetitionOptions.map((reps) => (
-                <option key={reps} value={reps}>
-                  {reps}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </div>
-      {(formState.errors.weightKg || formState.errors.reps) && (
-        <p role="alert" className="mt-2 text-xs text-rose-300">
-          Informe uma carga válida e as repetições antes de salvar.
-        </p>
+          ))}
+        </section>
       )}
-    </article>
+    </section>
   );
 }
 
@@ -444,7 +300,7 @@ function useActiveWorkoutPage() {
   };
 
   const toggleExercise = async (
-    list: WorkoutList,
+    list: WorkoutListData,
     exerciseId: string,
     completed: boolean,
   ) => {
@@ -472,7 +328,7 @@ function useActiveWorkoutPage() {
   };
 
   const saveExerciseOverride = async (
-    list: WorkoutList,
+    list: WorkoutListData,
     exerciseId: string,
     values: OverrideInput,
   ) => {
@@ -519,8 +375,8 @@ function useActiveWorkoutPage() {
         completion.activeWorkout.lists[
           completion.activeWorkout.currentListIndex
         ];
-      toast.success("Treino concluído", {
-        description: `Próximo treino: ${nextList.title}`,
+      toast.success("Lista concluída", {
+        description: `Próxima lista: ${nextList.title}`,
       });
       return true;
     } catch (reason) {
